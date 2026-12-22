@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,12 +49,15 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
@@ -67,6 +73,7 @@ import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
@@ -90,6 +97,12 @@ internal val LocalGlassTabScale =
 /** Non-null only inside the accent copy; tabs tint themselves, other slots (e.g. a "+") stay as-is. */
 internal val LocalGlassTabTint =
     staticCompositionLocalOf<Color?> { null }
+
+/** What a tab needs to find its own slot and tell accessibility services whether it is the selected one. */
+internal data class GlassTabSlots(val count: Int, val selectedIndex: Int)
+
+internal val LocalGlassTabSlots =
+    compositionLocalOf<GlassTabSlots?> { null }
 
 /**
  * Draws [inner] scaled by [contentScale] about the center of the node that draws it (the pill).
@@ -146,6 +159,8 @@ private class ShrunkBackdrop(
  * @param accentColor color of the tabs as seen inside the lens (use your normal icon color for no color change).
  * @param isSelectable slots that return false (e.g. a center action button) are skipped by the pill
  *   and keep their own click handling.
+ * @param onTabReselected called when the user taps the slot that is already selected, e.g. to scroll its list to the
+ *   top. [onTabSelected] is not called for such a tap.
  */
 @Composable
 fun LiquidGlassTabBar(
@@ -159,6 +174,7 @@ fun LiquidGlassTabBar(
     style: LiquidGlassStyle = LiquidGlassDefaults.style(darkTheme),
     accentColor: Color = if (darkTheme) Color.White else Color.Black,
     isSelectable: (index: Int) -> Boolean = { true },
+    onTabReselected: (index: Int) -> Unit = {},
     content: @Composable RowScope.() -> Unit
 ) {
     val currentSelectedIndex by rememberUpdatedState(selectedIndex)
@@ -169,9 +185,11 @@ fun LiquidGlassTabBar(
     val lensStyle = style.lens
     val colors = style.colors
     val motion = style.motion
+    val edge = style.edge
     val containerColor = colors.panelColor
     val currentIsSelectable by rememberUpdatedState(isSelectable)
     val currentOnTabSelected by rememberUpdatedState(onTabSelected)
+    val currentOnTabReselected by rememberUpdatedState(onTabReselected)
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
 
     val tabsBackdrop = rememberLayerBackdrop()
@@ -257,6 +275,8 @@ fun LiquidGlassTabBar(
             // A tap slides with the soft spring; as soon as the finger moves past the touch slop it becomes a
             // drag and the pill follows with the stiff spring (set back to false below).
             var dragging = false
+            // Stays false when the gesture is cancelled: Compose ends it with an already consumed "up".
+            var lifted = false
             dampedDragAnimation.softSlide = true
             dampedDragAnimation.press()
             follow(down.position.x)
@@ -273,11 +293,15 @@ fun LiquidGlassTabBar(
                         dampedDragAnimation.softSlide = false
                     }
                     if (dragging) follow(change.position.x)
-                    if (!change.pressed) break
+                    if (!change.pressed) {
+                        lifted = !change.isConsumed
+                        break
+                    }
                 }
             } finally {
                 val rounded = position.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                 val target = nearestSelectable(rounded, if (position >= rounded) 1 else -1)
+                val reselected = lifted && !dragging && target == currentIndex
                 currentIndex = target
                 dampedDragAnimation.animateToValue(target.toFloat())
                 dampedDragAnimation.release()
@@ -287,6 +311,7 @@ fun LiquidGlassTabBar(
                         spring(motion.rubberBand.dampingRatio, motion.rubberBand.stiffness, 0.5f)
                     )
                 }
+                if (reselected) currentOnTabReselected(target)
             }
         }
     }
@@ -345,38 +370,48 @@ fun LiquidGlassTabBar(
             )
         }
 
+        val slots = GlassTabSlots(tabsCount, selectedIndex)
+        val panelGrow = {
+            lerp(1f, 1f + with(density) { m.panelPressGrow.toPx() } / barWidth, dampedDragAnimation.pressProgress)
+        }
+
         // 1. Glass panel with the visible tabs.
-        Row(
-            Modifier
-                .graphicsLayer { translationX = panelOffset }
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { Capsule() },
-                    effects = {
-                        blur(panel.blur.toPx())
-                        // Narrow refracting rim with a little dispersion; the middle stays readable.
-                        lens(
-                            panel.rimWidth.toPx(),
-                            panel.rimRefraction.toPx(),
-                            chromaticAberration = true
-                        )
-                    },
-                    layerBlock = {
-                        val progress = dampedDragAnimation.pressProgress
-                        val scale = lerp(1f, 1f + m.panelPressGrow.toPx() / size.width, progress)
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                    onDrawSurface = { drawRect(containerColor) }
-                )
-                .then(interactiveHighlight.modifier)
-                .then(interactiveHighlight.gestureModifier)
-                .height(m.barHeight)
-                .fillMaxWidth()
-                .padding(horizontal = m.contentPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content
-        )
+        CompositionLocalProvider(LocalGlassTabSlots provides slots) {
+            Row(
+                Modifier
+                    .graphicsLayer { translationX = panelOffset }
+                    .glassEdge(edge, scaleX = panelGrow, scaleY = panelGrow)
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { Capsule() },
+                        effects = {
+                            colorControls(saturation = panel.saturation)
+                            blur(panel.blur.toPx())
+                            // Narrow refracting rim with a little dispersion; the middle stays readable.
+                            lens(
+                                panel.rimWidth.toPx(),
+                                panel.rimRefraction.toPx(),
+                                chromaticAberration = true
+                            )
+                        },
+                        layerBlock = {
+                            val progress = dampedDragAnimation.pressProgress
+                            val scale = lerp(1f, 1f + m.panelPressGrow.toPx() / size.width, progress)
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                        onDrawSurface = { drawRect(containerColor) }
+                    )
+                    .then(interactiveHighlight.modifier)
+                    .then(interactiveHighlight.gestureModifier)
+                    .height(m.barHeight)
+                    .fillMaxWidth()
+                    .selectableGroup()
+                    .padding(horizontal = m.contentPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content
+            )
+        }
 
         // 2. Invisible accent-tinted copy, only seen through the pill. Only tabs are tinted, so a "+" slot
         //    keeps its own colors instead of turning into a solid blob under the lens.
@@ -405,11 +440,14 @@ fun LiquidGlassTabBar(
                 Box(
                     Modifier
                         .matchParentSize()
+                        // The parent already carries the growth.
+                        .glassEdge(edge, scaleX = { 1f }, scaleY = { 1f })
                         .drawBackdrop(
                             backdrop = backdrop,
                             shape = { Capsule() },
                             effects = {
                                 val progress = dampedDragAnimation.pressProgress
+                                colorControls(saturation = panel.saturation)
                                 blur(lerp(panel.blur.toPx(), colors.lensSeenBlur.toPx(), progress))
                                 lens(
                                     panel.rimWidth.toPx() * progress,
@@ -440,6 +478,8 @@ fun LiquidGlassTabBar(
         // 3. Selection pill (purely visual; touches are handled by scrubModifier on the outer box).
         Box(
             Modifier
+                // pillLeft() is measured from the left edge in both layout directions.
+                .align(AbsoluteAlignment.CenterLeft)
                 .graphicsLayer {
                     // Keep the lifted (scaled) lens within maxLensOverhang of the panel edges.
                     val left = pillLeft(dampedDragAnimation.value) + panelOffset
@@ -449,6 +489,12 @@ fun LiquidGlassTabBar(
                         .coerceAtLeast(grow - overhang)
                         .coerceAtMost(barWidth + overhang - pillWidth - grow)
                 }
+                .glassEdge(
+                    edge,
+                    scaleX = { pillScaleX() },
+                    scaleY = { pillScaleY() },
+                    alpha = { dampedDragAnimation.pressProgress }
+                )
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(backdrop, lensTabsBackdrop),
                     shape = { Capsule() },
@@ -496,7 +542,10 @@ fun LiquidGlassTabBar(
     }
 }
 
-/** One selectable slot in [LiquidGlassTabBar]; grows with the pill while it is pressed. */
+/**
+ * One selectable slot in [LiquidGlassTabBar]; grows with the pill while it is pressed. It works out its own slot from
+ * where it is placed, so accessibility services are told which tab is selected without any extra parameter.
+ */
 @Composable
 fun RowScope.LiquidGlassTab(
     onClick: () -> Unit,
@@ -505,12 +554,25 @@ fun RowScope.LiquidGlassTab(
 ) {
     val scale = LocalGlassTabScale.current
     val tint = LocalGlassTabTint.current
+    val slots = LocalGlassTabSlots.current
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    var slot by remember { mutableIntStateOf(-1) }
+    val isSelected = slots != null && slot == slots.selectedIndex
     val performClick = onClick
     Column(
         modifier
+            .onPlaced { coordinates ->
+                val rowWidth = coordinates.parentLayoutCoordinates?.size?.width ?: 0
+                if (slots != null && rowWidth > 0) {
+                    val center = coordinates.positionInParent().x + coordinates.size.width / 2f
+                    val fromLeft = (center / rowWidth * slots.count).toInt()
+                    slot = if (isLtr) fromLeft else slots.count - 1 - fromLeft
+                }
+            }
             // Touch is handled by the bar's scrub gesture; keep tabs reachable for accessibility.
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
+                selected = isSelected
                 this.onClick(label = null, action = { performClick(); true })
             }
             .fillMaxHeight()

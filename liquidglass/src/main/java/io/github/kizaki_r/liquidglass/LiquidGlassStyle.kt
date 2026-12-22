@@ -25,6 +25,7 @@ data class LiquidGlassStyle(
     val lens: LiquidGlassLens = LiquidGlassLens(),
     val colors: LiquidGlassColors,
     val motion: LiquidGlassMotion = LiquidGlassMotion(),
+    val edge: LiquidGlassEdge = LiquidGlassEdge(),
 )
 
 /** Size and layout of the bar and the selection pill. */
@@ -57,6 +58,8 @@ data class LiquidGlassPanel(
     val rimWidth: Dp = 12.dp,
     /** How strongly that rim bends the content behind it. */
     val rimRefraction: Dp = 20.dp,
+    /** Color saturation of the content behind the bar (1 = unchanged, higher = more vivid). */
+    val saturation: Float = 1f,
 )
 
 /** The lifted lens (the selection pill while it is pressed). */
@@ -137,6 +140,21 @@ data class LiquidGlassMotion(
     val jellyLimit: Float = 0.2f,
 )
 
+/** Lines along the edge of the bar and of the lifted lens. Both are off by default; [LiquidGlassDefaults.clearStyle] uses them. */
+@Immutable
+data class LiquidGlassEdge(
+    /** Width of the dark line just outside the glass. */
+    val outlineWidth: Dp = 0.7.dp,
+    /** Opacity of that dark line at the left and right ends (0 = off). */
+    val outlineAlpha: Float = 0f,
+    /** Strength of the dark line along the top and bottom, relative to the ends. */
+    val outlineTopBottom: Float = 0.4f,
+    /** Width of the light band just inside the top and bottom edges. */
+    val lightWidth: Dp = 1.dp,
+    /** Opacity of that light band; it fades out toward the left and right ends (0 = off). */
+    val lightAlpha: Float = 0f,
+)
+
 /** Ready-made styles. */
 object LiquidGlassDefaults {
 
@@ -162,4 +180,28 @@ object LiquidGlassDefaults {
 
     /** The default style for a light or a dark app theme. */
     fun style(darkTheme: Boolean): LiquidGlassStyle = LiquidGlassStyle(colors = colors(darkTheme))
+
+    /**
+     * A more see-through bar with a dark outline and a light band along its edge. More of the content shows through,
+     * so check that your icons stay readable over your own screens.
+     */
+    fun clearStyle(darkTheme: Boolean): LiquidGlassStyle =
+        LiquidGlassStyle(
+            panel = LiquidGlassPanel(blur = 10.dp, saturation = 1.5f),
+            colors = if (darkTheme) {
+                colors(true).copy(
+                    panelColor = Color(0xFF121214).copy(alpha = 0.55f),
+                    lensSeenBlur = 6.dp,
+                )
+            } else {
+                colors(false).copy(
+                    panelColor = Color(0xFFFAFAFA).copy(alpha = 0.5f),
+                    lensSeenBlur = 4.dp,
+                )
+            },
+            edge = LiquidGlassEdge(
+                outlineAlpha = if (darkTheme) 0.6f else 0.4f,
+                lightAlpha = if (darkTheme) 0.3f else 0.7f,
+            ),
+        )
 }
