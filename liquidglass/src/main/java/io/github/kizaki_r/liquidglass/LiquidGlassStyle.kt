@@ -33,13 +33,13 @@ data class LiquidGlassStyle(
 data class LiquidGlassMetrics(
     /** Height of the glass bar. */
     val barHeight: Dp = 54.dp,
-    /** Height of the selection pill at rest (the lifted lens is this times [LiquidGlassLens.liftScaleY]). */
+    /** Height of the selection pill at rest. The lifted lens is this times [LiquidGlassLens.liftScaleY]. */
     val pillHeight: Dp = 48.dp,
     /** Horizontal padding between the bar's edge and the first / last slot. */
     val contentPadding: Dp = 8.dp,
     /** Minimum gap between the pill and the bar's edge when the pill is at the first / last slot. */
     val pillInset: Dp = 3.dp,
-    /** How much wider the pill is than one slot. */
+    /** How much wider the pill is than one slot. The lifted lens is that width times [LiquidGlassLens.liftScaleX]. */
     val pillExtraWidth: Dp = 10.dp,
     /** How far the lifted lens may reach past the bar's edge when dragged to either end. */
     val maxLensOverhang: Dp = 14.dp,
@@ -52,7 +52,7 @@ data class LiquidGlassMetrics(
 /** The frosted glass of the bar itself (not the lens). */
 @Immutable
 data class LiquidGlassPanel(
-    /** Blur of the content behind the bar. */
+    /** Blur of the content behind the bar (higher = more frosted, 0 = no blur). */
     val blur: Dp = 16.dp,
     /** Width of the refracting rim along the bar's edge. */
     val rimWidth: Dp = 12.dp,
@@ -65,9 +65,9 @@ data class LiquidGlassPanel(
 /** The lifted lens (the selection pill while it is pressed). */
 @Immutable
 data class LiquidGlassLens(
-    /** Width of the lifted lens relative to the resting pill. */
+    /** Width of the lifted lens relative to the resting pill (higher = wider lens, 1 = no growth). */
     val liftScaleX: Float = 1.42f,
-    /** Height of the lifted lens relative to the resting pill. */
+    /** Height of the lifted lens relative to the resting pill (higher = taller lens, 1 = no growth). */
     val liftScaleY: Float = 1.40f,
     /** Size of the bar's panel as seen inside the lens, relative to the bar outside it (shrunk about the lens center). */
     val contentScale: Float = 0.92f,
@@ -88,7 +88,7 @@ data class LiquidGlassLens(
     val innerShadowRadius: Dp = 9.dp,
     /** Vertical offset of that inner shadow (a top-lit bevel). */
     val innerShadowOffsetY: Dp = 6.dp,
-    /** Opacity of that inner shadow. */
+    /** Opacity of that inner shadow (0 = off). */
     val innerShadowAlpha: Float = 0.6f,
 )
 
@@ -132,11 +132,11 @@ data class LiquidGlassMotion(
     val velocity: SpringConfig = SpringConfig(0.5f, 300f),
     /** The bar settling back after being pulled past an end. */
     val rubberBand: SpringConfig = SpringConfig(0.6f, 400f),
-    /** Horizontal stretch per unit of velocity (larger = more jelly). */
+    /** Change in width per unit of velocity (larger = more jelly, 0 = off): wider toward later tabs, narrower toward earlier ones. */
     val jellyStretchX: Float = 0.75f,
-    /** Vertical squash per unit of velocity. */
+    /** Matching change in height per unit of velocity, in the opposite direction. */
     val jellyStretchY: Float = 0.25f,
-    /** Largest stretch / squash fraction (0.2 = up to about +25% wide). */
+    /** Cap on that deformation. 0.2 lets the lens get up to 25% wider or 17% narrower. Keep it below 1. */
     val jellyLimit: Float = 0.2f,
 )
 

@@ -5,9 +5,9 @@ description: Add the LiquidGlassTabBar-Android bottom tab bar (a draggable glass
 
 # LiquidGlassTabBar-Android
 
-A Compose bottom bar. The selected pill becomes a glass lens while pressed: it lifts, blurs and bends what is behind the bar, shows a thin color fringe on its rim and stretches with finger speed. A tap glides the pill to the new tab. Android only.
+A Compose bottom bar. The selected pill becomes a glass lens while pressed: it lifts, blurs and bends what is behind the bar, shows a thin color fringe on its rim and changes shape with finger speed. A tap glides the pill to the new tab. Android only.
 
-Read `README.md` for the full picture and `docs/PARAMETERS.md` for every tunable field. This file is the short version for adding it and the mistakes that cost time.
+Read `README.md` for the full picture and `docs/PARAMETERS.md` for every parameter, how the size of the lens is worked out, and what cannot be changed. This file is the short version for adding it and the mistakes that cost time.
 
 ## Before you start
 
@@ -36,7 +36,7 @@ LiquidGlassScaffold(
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 6.dp),
         ) {
             items.forEachIndexed { i, item ->
-                LiquidGlassTab(onClick = { selected = i }) { Icon(item.icon, null, tint = tint) }
+                LiquidGlassTab(onClick = { selected = i }) { Icon(item.icon, item.label, tint = tint) }
             }
         }
     },
@@ -50,12 +50,13 @@ LiquidGlassScaffold(
 - **Every slot needs `Modifier.weight(1f)`.** `LiquidGlassTab` has it; a custom slot has to add it, or the pill lands in the wrong place.
 - **`lens.rimRefraction` must stay well under about 8 dp.** Deeper than that the rim samples the bar's own panel instead of the content behind, and the light along the rim stops reacting to scrolling. It is the usual cause of "the glass looks fixed".
 - **`colors` has no defaults.** Build it with `LiquidGlassDefaults.colors(darkTheme).copy(...)`, not `LiquidGlassColors(...)`.
-- **Building a group such as `LiquidGlassLens(...)` resets its other fields to the library defaults**, not to whatever the base style had.
+- **Building a group such as `LiquidGlassLens(...)` resets its other fields to the library defaults**, not to whatever the base style had. Use `base.copy(lens = base.lens.copy(...))`; with `clearStyle` this matters for `panel` and `edge` too.
+- **Icon-only tabs need a `contentDescription`.** The tab reports whether it is selected, but its name comes from its content.
 - **No lens below API 33.** Do not promise the effect on older devices.
 
 ## Tuning
 
-Start from `LiquidGlassDefaults.style(darkTheme).copy(...)`. Map the user's wish to a field:
+Start from `LiquidGlassDefaults.style(darkTheme).copy(...)`. Map the user's wish to a field. The lens has no size field of its own: its width is the pill width (slot + `metrics.pillExtraWidth`) times `lens.liftScaleX`, its height `metrics.pillHeight` times `lens.liftScaleY`.
 
 | The user says | Change | Default |
 |---|---|---|

@@ -2,42 +2,94 @@
 
 語言：[English](PARAMETERS.md) · 繁體中文 · [简体中文](PARAMETERS.zh-CN.md)
 
-`LiquidGlassTabBar` 的所有可調數值，由 `LiquidGlassStyle.kt` 自動產生。長度單位是 dp，指按到底時在螢幕上的大小。從 `LiquidGlassDefaults.style(darkTheme)` 開始，用 `copy(...)` 改你要改的欄位。
+`LiquidGlassTabBar` 所有可以調整的東西，由程式碼自動產生。
 
-## 尺寸與版面 (`metrics`)
+## 透鏡有多大
+
+透鏡沒有自己的寬高欄位，它是靜止藥丸放大後的樣子。最後一欄以寬 344 dp、5 格的底欄和預設樣式為例。
+
+| 畫面上的東西 | 怎麼算 | 例子 |
+|---|---|---|
+| 一格的寬度 | （底欄寬 − 2 × `metrics.contentPadding`）÷ `tabsCount` | 65.6 dp |
+| 靜止的藥丸 | （一格寬 + `metrics.pillExtraWidth`）× `metrics.pillHeight` | 75.6 × 48 dp |
+| 按住時的透鏡 | （藥丸寬 × `lens.liftScaleX`）×（藥丸高 × `lens.liftScaleY`） | 107.4 × 67.2 dp |
+| 透鏡裡的圖示 | `lens.tabLiftScale` × `lens.contentScale`，相對於透鏡外的圖示 | 1.15× |
+| 按住時的底欄 | 寬 + `metrics.panelPressGrow`，高度按同樣比例變大 | 356 × 55.9 dp |
+
+想要指定大小的透鏡，就用目標大小除以藥丸的大小。以這個例子來說，要 120 × 72 dp 的透鏡，就設 `liftScaleX = 1.59f`、`liftScaleY = 1.5f`。快速移動時大小還會再變一點，見 `motion.jellyLimit`。
+
+## 元件的參數
+
+### `LiquidGlassTabBar`
+
+| 參數 | 預設值 | 作用 |
+|---|---|---|
+| `selectedIndex` | 必填 | 目前選取的是第幾格，從 0 算起。 |
+| `onTabSelected` | 必填 | 選取改變時呼叫，傳入新的格數。 |
+| `tabsCount` | 必填 | 底欄的總格數，不是分頁的格子也要算。 |
+| `modifier` | `Modifier` | 底欄的位置和寬度。底欄會填滿拿到的寬度，在這裡加水平 padding 就會變窄。 |
+| `backdrop` | 由 `LiquidGlassScaffold` 提供 | 玻璃要彎折的內容。不用 Scaffold 時才需要自己傳。 |
+| `darkTheme` | `isSystemInDarkTheme()` | 決定 `style` 和 `accentColor` 的預設值。請傳 App 自己的主題。 |
+| `style` | `LiquidGlassDefaults.style(darkTheme)` | 下面六組的所有數值。 |
+| `accentColor` | 淺色為黑，深色為白 | 透鏡裡看到的圖示和文字的顏色。 |
+| `isSelectable` | 每一格都可以 | 藥丸要跳過的格子，回傳 `false`。 |
+| `onTabReselected` | 不做事 | 點到已經選取的分頁時呼叫。 |
+| `content` | 必填 | 每一格的內容，從第一格排到最後一格。 |
+
+### `LiquidGlassTab`
+
+| 參數 | 預設值 | 作用 |
+|---|---|---|
+| `onClick` | 必填 | 無障礙服務觸發點擊時要做的事。一般觸控走 `onTabSelected`。 |
+| `modifier` | `Modifier` | 套用在這一格上。 |
+| `content` | 必填 | 圖示、文字或其他內容，直向排列。大小和靜止時的顏色在這裡自己設。 |
+
+### `LiquidGlassScaffold`
+
+| 參數 | 預設值 | 作用 |
+|---|---|---|
+| `modifier` | `Modifier` | 套用在整個畫面上。 |
+| `bar` | 必填 | 放底欄的地方。這裡是 `BoxScope`，可以用 `Modifier.align`。 |
+| `content` | 必填 | 你的畫面，要延伸到底欄後面。 |
+
+## `LiquidGlassStyle`
+
+下面六組合起來就是 `LiquidGlassStyle`，共 45 個欄位。長度單位是 dp，指按到底時在螢幕上的大小。
+
+### 尺寸與版面 (`metrics`)
 
 底欄和選取藥丸的大小與版面。
 
 | 參數 | 預設值 | 作用 |
 |---|---|---|
 | `barHeight` | `54.dp` | 玻璃底欄的高度。 |
-| `pillHeight` | `48.dp` | 靜止時選取藥丸的高度；按住後的透鏡高度是它乘上 `lens.liftScaleY`。 |
+| `pillHeight` | `48.dp` | 靜止時選取藥丸的高度。按住後的透鏡高度是它乘上 `lens.liftScaleY`。 |
 | `contentPadding` | `8.dp` | 底欄左右邊緣到第一格、最後一格之間的內縮。 |
 | `pillInset` | `3.dp` | 藥丸停在第一格或最後一格時，離底欄邊緣的最小距離。 |
-| `pillExtraWidth` | `10.dp` | 藥丸比單一格寬出多少。 |
+| `pillExtraWidth` | `10.dp` | 藥丸比單一格寬出多少。按住後的透鏡寬度，是藥丸寬度乘上 `lens.liftScaleX`。 |
 | `maxLensOverhang` | `14.dp` | 拖到兩端時，浮起的透鏡最多可以凸出底欄多遠。 |
 | `maxRubberBand` | `3.dp` | 手指拖過頭時，整條底欄被橫向拉動的最大距離（橡皮筋效果）。 |
 | `panelPressGrow` | `12.dp` | 按住時，玻璃底欄（和它看不見的複本）在寬度上長大多少；是等比放大，所以高度也會按比例變高。 |
 
-## 底欄玻璃 (`panel`)
+### 底欄玻璃 (`panel`)
 
 底欄本身的磨砂玻璃，不含透鏡。
 
 | 參數 | 預設值 | 作用 |
 |---|---|---|
-| `blur` | `16.dp` | 底欄後方內容的模糊半徑。 |
+| `blur` | `16.dp` | 底欄後方內容的模糊半徑（越大越霧，0 = 不模糊）。 |
 | `rimWidth` | `12.dp` | 底欄邊緣折射帶的寬度。 |
 | `rimRefraction` | `20.dp` | 邊緣折射帶把後方內容彎折的強度。 |
 | `saturation` | `1f` | 底欄後方內容的色彩飽和度（1 = 不變，越大越鮮豔）。 |
 
-## 透鏡 (`lens`)
+### 透鏡 (`lens`)
 
 浮起的透鏡，也就是按住時的選取藥丸。
 
 | 參數 | 預設值 | 作用 |
 |---|---|---|
-| `liftScaleX` | `1.42f` | 按住後透鏡寬度相對於靜止藥丸的倍率。 |
-| `liftScaleY` | `1.40f` | 按住後透鏡高度相對於靜止藥丸的倍率。 |
+| `liftScaleX` | `1.42f` | 按住後透鏡寬度相對於靜止藥丸的倍率（越大透鏡越寬，1 = 不放大）。 |
+| `liftScaleY` | `1.40f` | 按住後透鏡高度相對於靜止藥丸的倍率（越大透鏡越高，1 = 不放大）。 |
 | `contentScale` | `0.92f` | 透鏡裡看到的底欄面板，相對於透鏡外底欄的大小（以透鏡中心縮放）。 |
 | `tabLiftScale` | `1.25f` | 透鏡裡的圖示和文字相對於外面的倍率；實際看到的是這個值乘上 `contentScale`（預設約 1.15 倍）。 |
 | `rimWidth` | `10.dp` | 透鏡邊緣折射帶的寬度，從邊緣往內量。 |
@@ -46,9 +98,9 @@
 | `dispersion` | `4.5.dp` | 色散的最大紅藍分離量，在兩端最強。0 表示沒有色散。 |
 | `innerShadowRadius` | `9.dp` | 透鏡邊緣內陰影的模糊半徑。 |
 | `innerShadowOffsetY` | `6.dp` | 內陰影的垂直位移，形成上緣受光的斜面。 |
-| `innerShadowAlpha` | `0.6f` | 內陰影的不透明度。 |
+| `innerShadowAlpha` | `0.6f` | 內陰影的不透明度（0 = 關閉）。 |
 
-## 顏色 (`colors`)
+### 顏色 (`colors`)
 
 玻璃的顏色，以及隨主題而不同的透明度。淺色與深色的預設值不同。
 
@@ -60,7 +112,7 @@
 | `lensSeenSurfaceAlpha` | `0.68f` | `1f` | 透鏡裡看到的底欄面板的不透明度倍率；越小透鏡越透。 |
 | `pressGlow` | `1f` | `0f` | 按住時跟著手指的白色柔光強度（0 = 關閉，1 = 全開）。 |
 
-## 動畫 (`motion`)
+### 動畫 (`motion`)
 
 動畫的快慢和手感。每個彈簧都是 `SpringConfig(dampingRatio, stiffness)`：剛性越高越快，阻尼比小於 1 會過衝。
 
@@ -75,11 +127,11 @@
 | `releaseScale` | `SpringConfig(0.8f, 550f)` | 放手時透鏡縮回靜止藥丸的彈簧。 |
 | `velocity` | `SpringConfig(0.5f, 300f)` | 手指速度的平滑彈簧，速度再去驅動果凍拉伸。 |
 | `rubberBand` | `SpringConfig(0.6f, 400f)` | 拖過頭放手後，底欄彈回原位的彈簧。 |
-| `jellyStretchX` | `0.75f` | 每單位速度造成的橫向拉伸；越大越有果凍感。 |
-| `jellyStretchY` | `0.25f` | 每單位速度造成的縱向壓扁。 |
-| `jellyLimit` | `0.2f` | 拉伸與壓扁的比例上限；0.2 對應最寬約多 25%。 |
+| `jellyStretchX` | `0.75f` | 每單位速度造成的寬度變化（越大越有果凍感，0 = 關閉）：往後面的分頁移動時變寬，往前面移動時變窄。 |
+| `jellyStretchY` | `0.25f` | 每單位速度造成的高度變化，方向和寬度相反。 |
+| `jellyLimit` | `0.2f` | 上述變形的上限。0.2 時，透鏡最多變寬 25% 或變窄 17%。請小於 1。 |
 
-## 邊緣線 (`edge`)
+### 邊緣線 (`edge`)
 
 底欄和浮起的透鏡邊緣上的線。預設都關閉，`LiquidGlassDefaults.clearStyle` 會打開。
 
@@ -91,12 +143,20 @@
 | `lightWidth` | `1.dp` | 上下緣內側亮帶的寬度。 |
 | `lightAlpha` | `0f` | 亮帶的不透明度，往左右兩端淡出（0 = 關閉）。 |
 
-## 範例
+## `clearStyle` 改了哪些值
 
-```kotlin
-val style = LiquidGlassDefaults.style(darkTheme).copy(
-    lens = LiquidGlassLens(dispersion = 3.dp, liftScaleY = 1.35f),
-    motion = LiquidGlassMotion(tapSlide = SpringConfig(0.85f, 300f)),
-)
-LiquidGlassTabBar(/* ... */ style = style) { /* ... */ }
-```
+`LiquidGlassDefaults.clearStyle(darkTheme)` 和預設樣式只差這幾個欄位。
+
+| 欄位 | 淺色 | 深色 |
+|---|---|---|
+| `panel.blur` | `10.dp` | `10.dp` |
+| `panel.saturation` | `1.5f` | `1.5f` |
+| `colors.panelColor` | `#FAFAFA` @ 0.5 | `#121214` @ 0.76 |
+| `colors.restingPillColor` | `black` @ 0.08 | `white` @ 0.07 |
+| `colors.lensSeenBlur` | `4.dp` | `6.dp` |
+| `edge.outlineAlpha` | `0.4f` | `0.6f` |
+| `edge.lightAlpha` | `0.7f` | `0.3f` |
+
+## 不能調整的部分
+
+這些沒有對應的欄位：底欄和透鏡的膠囊外形、兩者外圍的柔和陰影和細高光、底欄自己邊緣的淡淡彩邊、分頁內各項目之間 1 dp 的間距，以及每格等寬。

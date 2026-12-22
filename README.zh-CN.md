@@ -2,9 +2,9 @@
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · 简体中文
 
-Jetpack Compose 的底部标签栏（以下称底栏）。按住选中胶囊时，它会变成一片玻璃透镜：浮起来，把底栏后面的画面模糊、折射，边缘带一圈很细的彩色边，还会顺着手指拖动的方向微微拉长。松手后停在最近的标签；单击则是胶囊滑向新的标签。
+Jetpack Compose 的底部标签栏（以下称底栏）。按住选中胶囊时，它会变成一片玻璃透镜：浮起来，把底栏后面的画面模糊、折射，边缘带一圈很细的彩色边，还会随手指的速度微微变形。松手后停在最近的标签；单击则是胶囊滑向新的标签。
 
-透镜是用 AGSL 着色器画的，需要 Android 13（API 33）。外观和动画背后的数值，是同一个 `LiquidGlassStyle` 对象的 45 个字段，全部列在 [docs/PARAMETERS.zh-CN.md](docs/PARAMETERS.zh-CN.md)。
+透镜是用 AGSL 着色器画的，需要 Android 13（API 33）。外观和动画背后的数值，是同一个 `LiquidGlassStyle` 对象的 45 个字段。每个字段的说明，以及透镜大小怎么算，都在[所有参数](#所有参数)。
 
 ## 要求
 
@@ -38,7 +38,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.2.0")
+    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.3.0")
 }
 ```
 
@@ -75,12 +75,16 @@ fun App() {
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 6.dp),
             ) {
-                listOf(Icons.Outlined.Home, Icons.Outlined.Search, Icons.Outlined.Favorite, Icons.Outlined.Person)
-                    .forEachIndexed { index, icon ->
-                        LiquidGlassTab(onClick = { selected = index }) {
-                            Icon(icon, contentDescription = null, tint = tint)
-                        }
+                listOf(
+                    Icons.Outlined.Home to "首页",
+                    Icons.Outlined.Search to "搜索",
+                    Icons.Outlined.Favorite to "收藏",
+                    Icons.Outlined.Person to "我的",
+                ).forEachIndexed { index, (icon, label) ->
+                    LiquidGlassTab(onClick = { selected = index }) {
+                        Icon(icon, contentDescription = label, tint = tint)
                     }
+                }
             }
         },
     ) {
@@ -89,7 +93,7 @@ fun App() {
 }
 ```
 
-要 import 的是 `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`、`LiquidGlassTabBar` 和 `LiquidGlassTab`。示例用 Material 3 的 `Icon`，图标来自 `androidx.compose.material:material-icons-core`；Material 3 不会把这个包对外提供，照抄示例就要自己加上。标签里放任何 composable 都可以。
+要 import 的是 `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`、`LiquidGlassTabBar` 和 `LiquidGlassTab`。示例用 Material 3 的 `Icon`，图标来自 `androidx.compose.material:material-icons-core`；Material 3 不会把这个包对外提供，照抄示例就要自己加上。标签里放任何 composable 都可以。每个标签会告诉无障碍服务自己有没有被选中，名称则取自你放进去的 `contentDescription` 或文字。
 
 Scaffold 会把你的画面录下来，让底栏有东西可以折射，整个设置就是这一层包装。另外有两条规则。真正的画面要放在 Scaffold 的内容里，而且要延伸到底栏后面，画面若在底栏上方就结束，玻璃就没有东西可以弯折。底栏则放在 `bar` 区，不要放进内容里，否则它会折射到自己。
 
@@ -106,14 +110,14 @@ LiquidGlassTabBar(
     tabsCount = 5,
     isSelectable = { it != 2 },
 ) {
-    LiquidGlassTab(onClick = { selected = 0 }) { Icon(Icons.Outlined.Home, null, tint = tint) }
-    LiquidGlassTab(onClick = { selected = 1 }) { Icon(Icons.Outlined.Search, null, tint = tint) }
+    LiquidGlassTab(onClick = { selected = 0 }) { Icon(Icons.Outlined.Home, "首页", tint = tint) }
+    LiquidGlassTab(onClick = { selected = 1 }) { Icon(Icons.Outlined.Search, "搜索", tint = tint) }
     Box(
         Modifier.weight(1f).fillMaxHeight().clickable { /* 打开发布界面 */ },
         contentAlignment = Alignment.Center,
     ) { Icon(Icons.Outlined.Add, contentDescription = "新增", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 3 }) { Icon(Icons.Outlined.Favorite, null, tint = tint) }
-    LiquidGlassTab(onClick = { selected = 4 }) { Icon(Icons.Outlined.Person, null, tint = tint) }
+    LiquidGlassTab(onClick = { selected = 3 }) { Icon(Icons.Outlined.Favorite, "收藏", tint = tint) }
+    LiquidGlassTab(onClick = { selected = 4 }) { Icon(Icons.Outlined.Person, "我的", tint = tint) }
 }
 ```
 
@@ -135,32 +139,189 @@ LiquidGlassTabBar(
 从你主题的默认样式开始，只改要改的字段。
 
 ```kotlin
-val style = LiquidGlassDefaults.style(darkTheme).copy(
-    lens = LiquidGlassLens(dispersion = 3.dp, liftScaleY = 1.35f),
-    motion = LiquidGlassMotion(tapSlide = SpringConfig(0.85f, 300f)),
+val base = LiquidGlassDefaults.style(darkTheme)
+val style = base.copy(
+    metrics = base.metrics.copy(barHeight = 60.dp, pillHeight = 54.dp), // 底栏和胶囊加高
+    lens = base.lens.copy(liftScaleX = 1.6f, liftScaleY = 1.5f, dispersion = 3.dp), // 透镜放大，彩色边变细
+    colors = base.colors.copy(panelColor = base.colors.panelColor.copy(alpha = 0.6f)), // 底栏更透
+    motion = base.motion.copy(tapSlide = SpringConfig(0.85f, 300f)), // 单击后滑得慢一点
 )
 
 LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = style) { /* ... */ }
 ```
 
-`darkTheme` 请传应用自己的主题。它的默认值是系统主题，应用如果有自己的深色切换，就会对不上。样式有六组：`metrics`、`panel`、`lens`、`colors`、`motion`、`edge`。自己建一组时（像上面的 `LiquidGlassLens(dispersion = 3.dp)`），那一组没写到的字段都回到默认值。`colors` 没有自己的默认值，请从 `LiquidGlassDefaults.colors(darkTheme).copy(...)` 开始。
+`darkTheme` 请传应用自己的主题。它的默认值是系统主题，应用如果有自己的深色切换，就会对不上。样式有六组：`metrics`、`panel`、`lens`、`colors`、`motion`、`edge`。请像上面那样，从原本的样式复制那一组再改。如果从头建一组（例如 `LiquidGlassLens(dispersion = 3.dp)`），没写到的字段都会回到库的默认值。
 
 另外有一套现成样式 `LiquidGlassDefaults.clearStyle(darkTheme)`：底栏更透，玻璃外围多一条深色线，上下缘内侧多一道亮带。底栏后面的文字会透出深色的糊影，采用前请在自己的画面上确认图标还看得清楚。
 
-最常会动到的几个：
+```kotlin
+LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = LiquidGlassDefaults.clearStyle(darkTheme)) { /* ... */ }
+```
 
-| 想改 | 字段 | 默认值 |
+## 所有参数
+
+同样的表格也单独放在 [docs/PARAMETERS.zh-CN.md](docs/PARAMETERS.zh-CN.md)。
+
+<!-- parameters: generated by tools/gen_params.py, do not edit by hand -->
+
+### 透镜有多大
+
+透镜没有自己的宽高字段，它是静止胶囊放大后的样子。最后一栏以宽 344 dp、5 格的底栏和默认样式为例。
+
+| 画面上的东西 | 怎么算 | 例子 |
 |---|---|---|
-| 透镜的宽和高 | `lens.liftScaleX`、`lens.liftScaleY` | `1.42f`、`1.40f` |
-| 彩色边 | `lens.dispersion` | `4.5.dp`（`0.dp` 就关掉） |
-| 边缘把后方内容弯折多少 | `lens.rimRefraction` | `6.dp` |
-| 单击的滑动速度 | `motion.tapSlide` | `SpringConfig(0.85f, 450f)`，刚度越低越慢 |
-| 松手时玻璃效果淡出的速度 | `motion.releaseGlow` | `SpringConfig(1f, 700f)` |
-| 果冻拉伸 | `motion.jellyStretchX`、`motion.jellyLimit` | `0.75f`、`0.2f` |
-| 底栏的颜色与透明度 | `colors.panelColor` | 浅色 `#FAFAFA`、0.8；深色 `#0C0C0E`、0.9 |
-| 底栏高度 | `metrics.barHeight` | `54.dp` |
+| 一格的宽度 | （底栏宽 − 2 × `metrics.contentPadding`）÷ `tabsCount` | 65.6 dp |
+| 静止的胶囊 | （一格宽 + `metrics.pillExtraWidth`）× `metrics.pillHeight` | 75.6 × 48 dp |
+| 按住时的透镜 | （胶囊宽 × `lens.liftScaleX`）×（胶囊高 × `lens.liftScaleY`） | 107.4 × 67.2 dp |
+| 透镜里的图标 | `lens.tabLiftScale` × `lens.contentScale`，相对于透镜外的图标 | 1.15× |
+| 按住时的底栏 | 宽 + `metrics.panelPressGrow`，高度按同样比例变大 | 356 × 55.9 dp |
 
-45 个字段连同浅色、深色的默认值，都在 [docs/PARAMETERS.zh-CN.md](docs/PARAMETERS.zh-CN.md)。
+想要指定大小的透镜，就用目标大小除以胶囊的大小。以这个例子来说，要 120 × 72 dp 的透镜，就设 `liftScaleX = 1.59f`、`liftScaleY = 1.5f`。快速移动时大小还会再变一点，见 `motion.jellyLimit`。
+
+### 组件的参数
+
+#### `LiquidGlassTabBar`
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `selectedIndex` | 必填 | 当前选中的是第几格，从 0 算起。 |
+| `onTabSelected` | 必填 | 选中项改变时调用，传入新的格数。 |
+| `tabsCount` | 必填 | 底栏的总格数，不是标签的格子也要算。 |
+| `modifier` | `Modifier` | 底栏的位置和宽度。底栏会填满拿到的宽度，在这里加水平 padding 就会变窄。 |
+| `backdrop` | 由 `LiquidGlassScaffold` 提供 | 玻璃要弯折的内容。不用 Scaffold 时才需要自己传。 |
+| `darkTheme` | `isSystemInDarkTheme()` | 决定 `style` 和 `accentColor` 的默认值。请传应用自己的主题。 |
+| `style` | `LiquidGlassDefaults.style(darkTheme)` | 下面六组的所有数值。 |
+| `accentColor` | 浅色为黑，深色为白 | 透镜里看到的图标和文字的颜色。 |
+| `isSelectable` | 每一格都可以 | 胶囊要跳过的格子，返回 `false`。 |
+| `onTabReselected` | 不做事 | 点到已经选中的标签时调用。 |
+| `content` | 必填 | 每一格的内容，从第一格排到最后一格。 |
+
+#### `LiquidGlassTab`
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `onClick` | 必填 | 无障碍服务触发点击时要做的事。一般触控走 `onTabSelected`。 |
+| `modifier` | `Modifier` | 应用在这一格上。 |
+| `content` | 必填 | 图标、文字或其他内容，纵向排列。大小和静止时的颜色在这里自己设。 |
+
+#### `LiquidGlassScaffold`
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `modifier` | `Modifier` | 应用在整个画面上。 |
+| `bar` | 必填 | 放底栏的地方。这里是 `BoxScope`，可以用 `Modifier.align`。 |
+| `content` | 必填 | 你的画面，要延伸到底栏后面。 |
+
+### `LiquidGlassStyle`
+
+下面六组合起来就是 `LiquidGlassStyle`，共 45 个字段。长度单位是 dp，指按到底时在屏幕上的大小。
+
+#### 尺寸与布局 (`metrics`)
+
+底栏和选中胶囊的大小与布局。
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `barHeight` | `54.dp` | 玻璃底栏的高度。 |
+| `pillHeight` | `48.dp` | 静止时选中胶囊的高度。按住后的透镜高度是它乘以 `lens.liftScaleY`。 |
+| `contentPadding` | `8.dp` | 底栏左右边缘到第一格、最后一格之间的内边距。 |
+| `pillInset` | `3.dp` | 胶囊停在第一格或最后一格时，离底栏边缘的最小距离。 |
+| `pillExtraWidth` | `10.dp` | 胶囊比单个格子宽出多少。按住后的透镜宽度，是胶囊宽度乘以 `lens.liftScaleX`。 |
+| `maxLensOverhang` | `14.dp` | 拖到两端时，浮起的透镜最多可以凸出底栏多远。 |
+| `maxRubberBand` | `3.dp` | 手指拖过头时，整条底栏被横向拉动的最大距离（橡皮筋效果）。 |
+| `panelPressGrow` | `12.dp` | 按住时，玻璃底栏（和它看不见的副本）在宽度上变大多少；是等比放大，所以高度也会按比例变高。 |
+
+#### 底栏玻璃 (`panel`)
+
+底栏本身的磨砂玻璃，不含透镜。
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `blur` | `16.dp` | 底栏后方内容的模糊半径（越大越雾，0 = 不模糊）。 |
+| `rimWidth` | `12.dp` | 底栏边缘折射带的宽度。 |
+| `rimRefraction` | `20.dp` | 边缘折射带把后方内容弯折的强度。 |
+| `saturation` | `1f` | 底栏后方内容的色彩饱和度（1 = 不变，越大越鲜艳）。 |
+
+#### 透镜 (`lens`)
+
+浮起的透镜，也就是按住时的选中胶囊。
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `liftScaleX` | `1.42f` | 按住后透镜宽度相对于静止胶囊的倍率（越大透镜越宽，1 = 不放大）。 |
+| `liftScaleY` | `1.40f` | 按住后透镜高度相对于静止胶囊的倍率（越大透镜越高，1 = 不放大）。 |
+| `contentScale` | `0.92f` | 透镜里看到的底栏面板，相对于透镜外底栏的大小（以透镜中心缩放）。 |
+| `tabLiftScale` | `1.25f` | 透镜里的图标和文字相对于外面的倍率；实际看到的是这个值乘以 `contentScale`（默认约 1.15 倍）。 |
+| `rimWidth` | `10.dp` | 透镜边缘折射带的宽度，从边缘向内量。 |
+| `rimRefraction` | `6.dp` | 最外圈像素向内取样多深。要远小于约 8 dp：再深就会取样到底栏自己的面板，而不是后方内容，边缘的光影看起来像固定不动。 |
+| `dispersionWidth` | `10.dp` | 透镜边缘色散（彩色边）带的宽度，内侧 40% 逐渐淡出。 |
+| `dispersion` | `4.5.dp` | 色散的最大红蓝分离量，在两端最强。0 表示没有色散。 |
+| `innerShadowRadius` | `9.dp` | 透镜边缘内阴影的模糊半径。 |
+| `innerShadowOffsetY` | `6.dp` | 内阴影的垂直位移，形成上缘受光的斜面。 |
+| `innerShadowAlpha` | `0.6f` | 内阴影的不透明度（0 = 关闭）。 |
+
+#### 颜色 (`colors`)
+
+玻璃的颜色，以及随主题而不同的透明度。浅色与深色的默认值不同。
+
+| 参数 | 浅色 | 深色 | 作用 |
+|---|---|---|---|
+| `panelColor` | `#FAFAFA` @ 0.8 | `#0C0C0E` @ 0.9 | 玻璃底栏表面的颜色（含透明度）。 |
+| `restingPillColor` | `black` @ 0.08 | `white` @ 0.1 | 静止时灰色选中胶囊的颜色。 |
+| `lensSeenBlur` | `6.dp` | `16.dp` | 透镜里看到的底栏的模糊；比 `panel.blur` 小，就能看到更多后方内容。 |
+| `lensSeenSurfaceAlpha` | `0.68f` | `1f` | 透镜里看到的底栏面板的不透明度倍率；越小透镜越透。 |
+| `pressGlow` | `1f` | `0f` | 按住时跟着手指的白色柔光强度（0 = 关闭，1 = 全开）。 |
+
+#### 动画 (`motion`)
+
+动画的快慢和手感。每个弹簧都是 `SpringConfig(dampingRatio, stiffness)`：刚度越高越快，阻尼比小于 1 会过冲。
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `tapSlide` | `SpringConfig(0.85f, 450f)` | 单击后胶囊滑向该标签的弹簧；刚度越低，滑得越慢、越看得清楚。 |
+| `follow` | `SpringConfig(1f, 1000f)` | 拖动时胶囊跟着手指的弹簧。 |
+| `pressGlow` | `SpringConfig(1f, 1000f)` | 按下时玻璃效果（折射、高光、阴影）淡入的弹簧。 |
+| `liftX` | `SpringConfig(0.6f, 250f)` | 按下时透镜变宽的弹簧。 |
+| `liftY` | `SpringConfig(0.7f, 250f)` | 按下时透镜变高的弹簧。 |
+| `releaseGlow` | `SpringConfig(1f, 700f)` | 放手时玻璃效果淡出的弹簧。 |
+| `releaseScale` | `SpringConfig(0.8f, 550f)` | 放手时透镜缩回静止胶囊的弹簧。 |
+| `velocity` | `SpringConfig(0.5f, 300f)` | 手指速度的平滑弹簧，速度再去驱动果冻拉伸。 |
+| `rubberBand` | `SpringConfig(0.6f, 400f)` | 拖过头放手后，底栏弹回原位的弹簧。 |
+| `jellyStretchX` | `0.75f` | 每单位速度造成的宽度变化（越大越有果冻感，0 = 关闭）：往后面的标签移动时变宽，往前面移动时变窄。 |
+| `jellyStretchY` | `0.25f` | 每单位速度造成的高度变化，方向和宽度相反。 |
+| `jellyLimit` | `0.2f` | 上述变形的上限。0.2 时，透镜最多变宽 25% 或变窄 17%。请小于 1。 |
+
+#### 边缘线 (`edge`)
+
+底栏和浮起的透镜边缘上的线。默认都关闭，`LiquidGlassDefaults.clearStyle` 会打开。
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `outlineWidth` | `0.7.dp` | 紧贴玻璃外侧的深色线的宽度。 |
+| `outlineAlpha` | `0f` | 深色线在左右两端的不透明度（0 = 关闭）。 |
+| `outlineTopBottom` | `0.4f` | 深色线在上下缘的强度，相对于左右两端。 |
+| `lightWidth` | `1.dp` | 上下缘内侧亮带的宽度。 |
+| `lightAlpha` | `0f` | 亮带的不透明度，往左右两端淡出（0 = 关闭）。 |
+
+### `clearStyle` 改了哪些值
+
+`LiquidGlassDefaults.clearStyle(darkTheme)` 和默认样式只差这几个字段。
+
+| 字段 | 浅色 | 深色 |
+|---|---|---|
+| `panel.blur` | `10.dp` | `10.dp` |
+| `panel.saturation` | `1.5f` | `1.5f` |
+| `colors.panelColor` | `#FAFAFA` @ 0.5 | `#121214` @ 0.76 |
+| `colors.restingPillColor` | `black` @ 0.08 | `white` @ 0.07 |
+| `colors.lensSeenBlur` | `4.dp` | `6.dp` |
+| `edge.outlineAlpha` | `0.4f` | `0.6f` |
+| `edge.lightAlpha` | `0.7f` | `0.3f` |
+
+### 不能调整的部分
+
+这些没有对应的字段：底栏和透镜的胶囊外形、两者外围的柔和阴影和细高光、底栏自己边缘的淡淡彩边、标签内各项目之间 1 dp 的间距，以及每格等宽。
+
+<!-- end of parameters -->
 
 ## 搭配 AI 编程助手
 
@@ -199,6 +360,7 @@ npx skills add kizaki-R/LiquidGlassTabBar-Android -g
 - 真机跑过两部手机：Android 16（API 36）和 Android 17（API 37）；另在 x86_64 模拟器跑过 API 32 至 35。模拟器是软件渲染，不能代表帧率。低端机型的性能没有测过，也没有计划测；目标机型若在意流畅度，请自行实测。
 - 彩色边很细，内容里有锐利边缘的地方最容易看到，纯色背景上很淡。
 - 从右到左的布局在一部手机（API 37）和 API 33 模拟器跑过，只试了浅色主题。
+- 选中状态是在一部手机和模拟器上，从无障碍信息读出来确认的；还没用 TalkBack 实际听过。
 - 每格等宽、排成一行。徽标、文字标签之类的东西，放在你传进来的标签内容里。
 
 ## 来源与许可

@@ -2,42 +2,94 @@
 
 Language: English · [繁體中文](PARAMETERS.zh-TW.md) · [简体中文](PARAMETERS.zh-CN.md)
 
-Every tunable value of `LiquidGlassTabBar`, generated from `LiquidGlassStyle.kt`. Lengths are dp on screen at full press. Start from `LiquidGlassDefaults.style(darkTheme)` and override what you need with `copy(...)`.
+Everything you can adjust in `LiquidGlassTabBar`, generated from the source code.
 
-## Metrics (`metrics`)
+## How big the lens is
+
+The lens has no width or height of its own. It is the resting pill, scaled up. The last column is a bar 344 dp wide with 5 slots and the default style.
+
+| On screen | How it is worked out | Example |
+|---|---|---|
+| One slot | (bar width − 2 × `metrics.contentPadding`) ÷ `tabsCount` | 65.6 dp |
+| Pill at rest | (slot + `metrics.pillExtraWidth`) × `metrics.pillHeight` | 75.6 × 48 dp |
+| Lens while pressed | (pill width × `lens.liftScaleX`) × (pill height × `lens.liftScaleY`) | 107.4 × 67.2 dp |
+| Icons inside the lens | `lens.tabLiftScale` × `lens.contentScale`, relative to the icons outside | 1.15× |
+| Bar while pressed | width + `metrics.panelPressGrow`; the height grows by the same ratio | 356 × 55.9 dp |
+
+To get a lens of a certain size, divide it by the pill's size. In this example a 120 × 72 dp lens needs `liftScaleX = 1.59f` and `liftScaleY = 1.5f`. Moving the pill quickly changes its size a little on top of that; see `motion.jellyLimit`.
+
+## Parameters of the composables
+
+### `LiquidGlassTabBar`
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `selectedIndex` | required | Index of the selected slot, counted from 0. |
+| `onTabSelected` | required | Called with the new index when the selection changes. |
+| `tabsCount` | required | Number of slots in the bar, including ones that are not tabs. |
+| `modifier` | `Modifier` | Position and width of the bar. The bar fills the width it is given, so horizontal padding here makes it narrower. |
+| `backdrop` | from `LiquidGlassScaffold` | The content the glass bends. Pass it only if you do not use the scaffold. |
+| `darkTheme` | `isSystemInDarkTheme()` | Picks the default `style` and `accentColor`. Pass your app's own theme. |
+| `style` | `LiquidGlassDefaults.style(darkTheme)` | Every value in the six groups below. |
+| `accentColor` | black in light, white in dark | Color of the icons and labels seen inside the lens. |
+| `isSelectable` | every slot | Return `false` for a slot the pill should skip. |
+| `onTabReselected` | does nothing | Called when the tab that is already selected is tapped. |
+| `content` | required | The slots, from first to last. |
+
+### `LiquidGlassTab`
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `onClick` | required | What a click from an accessibility service does. Touches go through `onTabSelected`. |
+| `modifier` | `Modifier` | Applied to the slot. |
+| `content` | required | Icon, label or anything else, stacked in a column. Their size and resting color are yours to set here. |
+
+### `LiquidGlassScaffold`
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `modifier` | `Modifier` | Applied to the whole screen. |
+| `bar` | required | Where the tab bar goes. It is a `BoxScope`, so `Modifier.align` works. |
+| `content` | required | Your screen. It has to extend under the bar. |
+
+## `LiquidGlassStyle`
+
+The six groups below make up `LiquidGlassStyle`, 45 fields in all. Lengths are dp on screen at full press.
+
+### Metrics (`metrics`)
 
 Size and layout of the bar and the selection pill.
 
 | Parameter | Default | What it does |
 |---|---|---|
 | `barHeight` | `54.dp` | Height of the glass bar. |
-| `pillHeight` | `48.dp` | Height of the selection pill at rest (the lifted lens is this times `LiquidGlassLens.liftScaleY`). |
+| `pillHeight` | `48.dp` | Height of the selection pill at rest. The lifted lens is this times `lens.liftScaleY`. |
 | `contentPadding` | `8.dp` | Horizontal padding between the bar's edge and the first / last slot. |
 | `pillInset` | `3.dp` | Minimum gap between the pill and the bar's edge when the pill is at the first / last slot. |
-| `pillExtraWidth` | `10.dp` | How much wider the pill is than one slot. |
+| `pillExtraWidth` | `10.dp` | How much wider the pill is than one slot. The lifted lens is that width times `lens.liftScaleX`. |
 | `maxLensOverhang` | `14.dp` | How far the lifted lens may reach past the bar's edge when dragged to either end. |
 | `maxRubberBand` | `3.dp` | How far the whole bar is pulled sideways (rubber band) when the finger goes past either end. |
 | `panelPressGrow` | `12.dp` | How much wider the glass bar (and its invisible copy) grows while the lens is pressed. It scales uniformly, so it also gets a little taller. |
 
-## Panel (`panel`)
+### Panel (`panel`)
 
 The frosted glass of the bar itself, not the lens.
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `blur` | `16.dp` | Blur of the content behind the bar. |
+| `blur` | `16.dp` | Blur of the content behind the bar (higher = more frosted, 0 = no blur). |
 | `rimWidth` | `12.dp` | Width of the refracting rim along the bar's edge. |
 | `rimRefraction` | `20.dp` | How strongly that rim bends the content behind it. |
 | `saturation` | `1f` | Color saturation of the content behind the bar (1 = unchanged, higher = more vivid). |
 
-## Lens (`lens`)
+### Lens (`lens`)
 
 The lifted lens: the selection pill while it is pressed.
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `liftScaleX` | `1.42f` | Width of the lifted lens relative to the resting pill. |
-| `liftScaleY` | `1.40f` | Height of the lifted lens relative to the resting pill. |
+| `liftScaleX` | `1.42f` | Width of the lifted lens relative to the resting pill (higher = wider lens, 1 = no growth). |
+| `liftScaleY` | `1.40f` | Height of the lifted lens relative to the resting pill (higher = taller lens, 1 = no growth). |
 | `contentScale` | `0.92f` | Size of the bar's panel as seen inside the lens, relative to the bar outside it (shrunk about the lens center). |
 | `tabLiftScale` | `1.25f` | Size of the tab icons / labels as seen inside the lens, relative to outside. What you actually see is this times `contentScale` (about 1.15x with the defaults). |
 | `rimWidth` | `10.dp` | Width of the refracting band along the lens edge (measured inward from the edge). |
@@ -46,9 +98,9 @@ The lifted lens: the selection pill while it is pressed.
 | `dispersion` | `4.5.dp` | Largest red-to-blue split of the color fringe, strongest toward the ends. 0 = no color fringe. |
 | `innerShadowRadius` | `9.dp` | Blur radius of the inner shadow along the lens edge. |
 | `innerShadowOffsetY` | `6.dp` | Vertical offset of that inner shadow (a top-lit bevel). |
-| `innerShadowAlpha` | `0.6f` | Opacity of that inner shadow. |
+| `innerShadowAlpha` | `0.6f` | Opacity of that inner shadow (0 = off). |
 
-## Colors (`colors`)
+### Colors (`colors`)
 
 Colors and the theme-dependent opacity of the glass. The defaults differ for light and dark.
 
@@ -60,7 +112,7 @@ Colors and the theme-dependent opacity of the glass. The defaults differ for lig
 | `lensSeenSurfaceAlpha` | `0.68f` | `1f` | Multiplier on the panel's opacity as seen inside the lens; lower = the lens is more see-through. |
 | `pressGlow` | `1f` | `0f` | Strength of the soft white glow that follows the finger while pressed (0 = off, 1 = full). |
 
-## Motion (`motion`)
+### Motion (`motion`)
 
 Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher stiffness is faster, a damping ratio below 1 overshoots.
 
@@ -75,11 +127,11 @@ Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher
 | `releaseScale` | `SpringConfig(0.8f, 550f)` | The lens shrinking back to the resting pill on release. |
 | `velocity` | `SpringConfig(0.5f, 300f)` | Smoothing of the finger velocity that drives the jelly stretch. |
 | `rubberBand` | `SpringConfig(0.6f, 400f)` | The bar settling back after being pulled past an end. |
-| `jellyStretchX` | `0.75f` | Horizontal stretch per unit of velocity (larger = more jelly). |
-| `jellyStretchY` | `0.25f` | Vertical squash per unit of velocity. |
-| `jellyLimit` | `0.2f` | Largest stretch / squash fraction (0.2 = up to about +25% wide). |
+| `jellyStretchX` | `0.75f` | Change in width per unit of velocity (larger = more jelly, 0 = off): wider toward later tabs, narrower toward earlier ones. |
+| `jellyStretchY` | `0.25f` | Matching change in height per unit of velocity, in the opposite direction. |
+| `jellyLimit` | `0.2f` | Cap on that deformation. 0.2 lets the lens get up to 25% wider or 17% narrower. Keep it below 1. |
 
-## Edge lines (`edge`)
+### Edge lines (`edge`)
 
 Lines along the edge of the bar and of the lifted lens. Both are off by default; `LiquidGlassDefaults.clearStyle` turns them on.
 
@@ -91,12 +143,20 @@ Lines along the edge of the bar and of the lifted lens. Both are off by default;
 | `lightWidth` | `1.dp` | Width of the light band just inside the top and bottom edges. |
 | `lightAlpha` | `0f` | Opacity of that light band; it fades out toward the left and right ends (0 = off). |
 
-## Example
+## What `clearStyle` changes
 
-```kotlin
-val style = LiquidGlassDefaults.style(darkTheme).copy(
-    lens = LiquidGlassLens(dispersion = 3.dp, liftScaleY = 1.35f),
-    motion = LiquidGlassMotion(tapSlide = SpringConfig(0.85f, 300f)),
-)
-LiquidGlassTabBar(/* ... */ style = style) { /* ... */ }
-```
+`LiquidGlassDefaults.clearStyle(darkTheme)` differs from the default style in these fields only.
+
+| Field | Light | Dark |
+|---|---|---|
+| `panel.blur` | `10.dp` | `10.dp` |
+| `panel.saturation` | `1.5f` | `1.5f` |
+| `colors.panelColor` | `#FAFAFA` @ 0.5 | `#121214` @ 0.76 |
+| `colors.restingPillColor` | `black` @ 0.08 | `white` @ 0.07 |
+| `colors.lensSeenBlur` | `4.dp` | `6.dp` |
+| `edge.outlineAlpha` | `0.4f` | `0.6f` |
+| `edge.lightAlpha` | `0.7f` | `0.3f` |
+
+## What cannot be changed
+
+There is no field for these: the capsule shape of the bar and the lens, the soft drop shadow and the thin highlight around both, the faint color fringe on the bar's own rim, the 1 dp gap between items in a tab, and the equal width of the slots.
