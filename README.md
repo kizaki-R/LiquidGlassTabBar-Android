@@ -12,7 +12,7 @@ This is what the library was built and run with. No older tool version has been 
 
 | | Version |
 |---|---|
-| Android | `minSdk` 24, lens effect on API 33+; run on API 36 (phone) and API 32 to 35 (emulator) |
+| Android | `minSdk` 24, lens effect on API 33+; run on API 36 and 37 (phones) and API 32 to 35 (emulator) |
 | Kotlin | 2.4.10 |
 | Compose | BOM 2026.09.00 (Compose 1.12) |
 | Android Gradle Plugin | 9.2.1 |
@@ -196,9 +196,9 @@ The color fringe has its own width and strength in the shader and no longer depe
 ## Limits
 
 - Android only. The lens needs API 33. On API 32 the code skips the lens shader and the pill is drawn as a plain translucent capsule without refraction or color fringe; that was run on an emulator in the light and dark themes. Below API 32 has not been run.
-- Run on one phone, Android 16 (API 36), and on x86_64 emulators for API 32 to 35. The emulators use software rendering, so they say nothing about frame rate. Performance on low-end devices has not been measured and no measurement is planned; if frame rate matters on your target devices, test there.
+- Run on two phones, Android 16 (API 36) and Android 17 (API 37), and on x86_64 emulators for API 32 to 35. The emulators use software rendering, so they say nothing about frame rate. Performance on low-end devices has not been measured and no measurement is planned; if frame rate matters on your target devices, test there.
 - The fringe is thin, and is easiest to see where the rim crosses a sharp edge in the content. Over flat color it is faint.
-- Right-to-left layouts were run on an API 33 emulator only, in the light theme.
+- Right-to-left layouts were run on one phone (API 37) and an API 33 emulator, in the light theme only.
 - Equal-width slots in one row. Badges, labels and similar belong in the tab content you pass in.
 
 ## Credits and license
