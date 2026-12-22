@@ -4,7 +4,7 @@
 
 Jetpack Compose 的底部分頁列（以下稱底欄）。按住選取藥丸時，它會變成一片玻璃透鏡：浮起來，把底欄後面的畫面模糊、折射，邊緣帶一圈很細的彩色邊，還會順著手指拖動的方向微微拉長。放手後停在最近的分頁；單擊則是藥丸滑向新的分頁。
 
-透鏡是用 AGSL 著色器畫的，需要 Android 13（API 33）。外觀和動畫背後的數值，是同一個 `LiquidGlassStyle` 物件的 39 個欄位，全部列在 [docs/PARAMETERS.zh-TW.md](docs/PARAMETERS.zh-TW.md)。
+透鏡是用 AGSL 著色器畫的，需要 Android 13（API 33）。外觀和動畫背後的數值，是同一個 `LiquidGlassStyle` 物件的 45 個欄位，全部列在 [docs/PARAMETERS.zh-TW.md](docs/PARAMETERS.zh-TW.md)。
 
 ## 需求
 
@@ -117,6 +117,19 @@ LiquidGlassTabBar(
 }
 ```
 
+### 再點一次目前的分頁
+
+選取改變時才會呼叫 `onTabSelected`。點到已經選取的分頁，要用 `onTabReselected` 接，常見用途是把清單捲回頂部。拖一圈又回到原位不算。
+
+```kotlin
+LiquidGlassTabBar(
+    selectedIndex = selected,
+    onTabSelected = { selected = it },
+    onTabReselected = { scope.launch { listState.animateScrollToItem(0) } },
+    tabsCount = 4,
+) { /* ... */ }
+```
+
 ## 調整外觀
 
 從你主題的預設樣式開始，只改要改的欄位。
@@ -130,7 +143,9 @@ val style = LiquidGlassDefaults.style(darkTheme).copy(
 LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = style) { /* ... */ }
 ```
 
-`darkTheme` 請傳 App 自己的主題。它的預設值是系統主題，App 如果有自己的深色切換，就會對不上。樣式有五組：`metrics`、`panel`、`lens`、`colors`、`motion`。自己建一組時（像上面的 `LiquidGlassLens(dispersion = 3.dp)`），那一組沒寫到的欄位都回到預設值。`colors` 沒有自己的預設值，請從 `LiquidGlassDefaults.colors(darkTheme).copy(...)` 開始。
+`darkTheme` 請傳 App 自己的主題。它的預設值是系統主題，App 如果有自己的深色切換，就會對不上。樣式有六組：`metrics`、`panel`、`lens`、`colors`、`motion`、`edge`。自己建一組時（像上面的 `LiquidGlassLens(dispersion = 3.dp)`），那一組沒寫到的欄位都回到預設值。`colors` 沒有自己的預設值，請從 `LiquidGlassDefaults.colors(darkTheme).copy(...)` 開始。
+
+另外有一套現成樣式 `LiquidGlassDefaults.clearStyle(darkTheme)`：底欄更透，玻璃外圍多一條深色線，上下緣內側多一道亮帶。底欄後面的文字會透出深色的糊影，採用前請在自己的畫面上確認圖示還看得清楚。
 
 最常會動到的幾個：
 
@@ -145,7 +160,7 @@ LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = style) { /* ... */ }
 | 底欄的顏色與透明度 | `colors.panelColor` | 淺色 `#FAFAFA`、0.8；深色 `#0C0C0E`、0.9 |
 | 底欄高度 | `metrics.barHeight` | `54.dp` |
 
-39 個欄位連同淺色、深色的預設值，都在 [docs/PARAMETERS.zh-TW.md](docs/PARAMETERS.zh-TW.md)。
+45 個欄位連同淺色、深色的預設值，都在 [docs/PARAMETERS.zh-TW.md](docs/PARAMETERS.zh-TW.md)。
 
 ## 搭配 AI 程式助手
 
@@ -180,10 +195,10 @@ npx skills add kizaki-R/LiquidGlassTabBar-Android -g
 
 ## 限制
 
-- 只支援 Android。透鏡需要 API 33；API 32 會略過透鏡著色器，膠囊畫成沒有折射和彩邊的半透明形狀，這條路徑只在模擬器的淺色主題跑過；API 32 以下還沒跑過。
+- 只支援 Android。透鏡需要 API 33；API 32 會略過透鏡著色器，膠囊畫成沒有折射和彩邊的半透明形狀，這條路徑只在模擬器跑過，淺色和深色主題都有；API 32 以下還沒跑過。
 - 實機只跑過一支手機：Android 16（API 36）；另在 x86_64 模擬器跑過 API 32 至 35。模擬器是軟體繪製，不能代表畫面流暢度。低階機型的效能沒有量過，也沒有計畫量；目標機型若在意流暢度，請自行實測。
 - 彩色邊很細，內容裡有銳利邊緣的地方最容易看到，純色背景上很淡。
-- 從右到左的版面，程式裡有處理，沒試過。
+- 從右到左的版面只在 API 33 模擬器的淺色主題跑過。
 - 每格等寬、排成一列。徽章、文字標籤之類的東西，放在你傳進來的分頁內容裡。
 
 ## 來源與授權

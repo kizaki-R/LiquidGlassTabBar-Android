@@ -11,7 +11,7 @@ Read `README.md` for the full picture and `docs/PARAMETERS.md` for every tunable
 
 ## Before you start
 
-Check the project, because the library was built and run only with these versions: Kotlin 2.4.10, Compose BOM 2026.09.00 (Compose 1.12), AGP 9.2.1, Gradle 9.5.0, `compileSdk` 37, `minSdk` 24. It was run on a phone with Android 16 (API 36) and on emulators for API 32 to 35. The lens shader needs API 33; on API 32 the code skips it and draws a plain translucent pill (run once, light theme only), and nothing older has been run. Performance on low-end devices has not been measured and no measurement is planned; if the user targets such devices, tell them to test there. Its dependency, Kyant0's backdrop 2.0.1, is built against Compose 1.12 and Kotlin 2.4.10, so an older Compose or Kotlin may not resolve. Tell the user if the project is older instead of working around it silently.
+Check the project, because the library was built and run only with these versions: Kotlin 2.4.10, Compose BOM 2026.09.00 (Compose 1.12), AGP 9.2.1, Gradle 9.5.0, `compileSdk` 37, `minSdk` 24. It was run on a phone with Android 16 (API 36) and on emulators for API 32 to 35. The lens shader needs API 33; on API 32 the code skips it and draws a plain translucent pill (run on an emulator, light and dark theme), and nothing older has been run. Performance on low-end devices has not been measured and no measurement is planned; if the user targets such devices, tell them to test there. Its dependency, Kyant0's backdrop 2.0.1, is built against Compose 1.12 and Kotlin 2.4.10, so an older Compose or Kotlin may not resolve. Tell the user if the project is older instead of working around it silently.
 
 Ask where the library should come from if the user has not said: JitPack (`com.github.kizaki-R:LiquidGlassTabBar-Android:<tag>`, repository `https://jitpack.io`), or the `liquidglass` module copied into the project and included with `include(":liquidglass")`.
 
@@ -23,6 +23,7 @@ Ask where the library should come from if the user has not said: JitPack (`com.g
 4. Fill the bar with `LiquidGlassTab(onClick = { ... }) { /* icon, optional label */ }`, one per slot, in `RowScope` order.
 5. Pass `selectedIndex`, `onTabSelected` and `tabsCount`. Pass `darkTheme` from the app's own theme state, not the system's, when the app has an in-app switch.
 6. For a center action button that is not a tab, keep it in the row as a plain composable with `Modifier.weight(1f)` and set `isSelectable = { it != <index> }`. `tabsCount` still counts it.
+7. To react to a tap on the tab that is already selected (scroll to top), pass `onTabReselected`. `onTabSelected` is not called for it.
 
 ```kotlin
 LiquidGlassScaffold(
@@ -67,6 +68,9 @@ Start from `LiquidGlassDefaults.style(darkTheme).copy(...)`. Map the user's wish
 | more or less jelly stretch | `motion.jellyStretchX`, `motion.jellyLimit` | 0.75, 0.2 |
 | bar too transparent or too opaque | `colors.panelColor` alpha | light 0.8, dark 0.9 |
 | lens interior too clear or too frosted | `colors.lensSeenSurfaceAlpha`, `colors.lensSeenBlur` | light 0.68 and 6 dp, dark 1.0 and 16 dp |
+| a clearer, more see-through glass with defined edges | start from `LiquidGlassDefaults.clearStyle(darkTheme)` instead of `style(darkTheme)` | off |
+| dark outline or light rim stronger or weaker | `edge.outlineAlpha`, `edge.lightAlpha` (0 = off) | 0, 0 |
+| content behind the bar more vivid | `panel.saturation` | 1 |
 | bar taller or shorter | `metrics.barHeight`, `metrics.pillHeight` | 54 dp, 48 dp |
 | tabs inside the lens look too big or small | `lens.tabLiftScale`, `lens.contentScale` | 1.25, 0.92 |
 

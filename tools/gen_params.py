@@ -18,12 +18,13 @@ GROUPS = [  # (class name, key, English title)
     ("LiquidGlassLens", "lens", "Lens"),
     ("LiquidGlassColors", "colors", "Colors"),
     ("LiquidGlassMotion", "motion", "Motion"),
+    ("LiquidGlassEdge", "edge", "Edge lines"),
 ]
 
 TITLES = {
-    "en": {"metrics": "Metrics", "panel": "Panel", "lens": "Lens", "colors": "Colors", "motion": "Motion"},
-    "zh-TW": {"metrics": "尺寸與版面", "panel": "底欄玻璃", "lens": "透鏡", "colors": "顏色", "motion": "動畫"},
-    "zh-CN": {"metrics": "尺寸与布局", "panel": "底栏玻璃", "lens": "透镜", "colors": "颜色", "motion": "动画"},
+    "en": {"metrics": "Metrics", "panel": "Panel", "lens": "Lens", "colors": "Colors", "motion": "Motion", "edge": "Edge lines"},
+    "zh-TW": {"metrics": "尺寸與版面", "panel": "底欄玻璃", "lens": "透鏡", "colors": "顏色", "motion": "動畫", "edge": "邊緣線"},
+    "zh-CN": {"metrics": "尺寸与布局", "panel": "底栏玻璃", "lens": "透镜", "colors": "颜色", "motion": "动画", "edge": "边缘线"},
 }
 
 GROUP_INTRO = {
@@ -52,6 +53,11 @@ GROUP_INTRO = {
         "動畫的快慢和手感。每個彈簧都是 `SpringConfig(dampingRatio, stiffness)`：剛性越高越快，阻尼比小於 1 會過衝。",
         "动画的快慢和手感。每个弹簧都是 `SpringConfig(dampingRatio, stiffness)`：刚度越高越快，阻尼比小于 1 会过冲。",
     ),
+    "edge": (
+        "Lines along the edge of the bar and of the lifted lens. Both are off by default; `LiquidGlassDefaults.clearStyle` turns them on.",
+        "底欄和浮起的透鏡邊緣上的線。預設都關閉，`LiquidGlassDefaults.clearStyle` 會打開。",
+        "底栏和浮起的透镜边缘上的线。默认都关闭，`LiquidGlassDefaults.clearStyle` 会打开。",
+    ),
 }
 
 ZH = {
@@ -66,6 +72,7 @@ ZH = {
     "panel.blur": ("底欄後方內容的模糊半徑。", "底栏后方内容的模糊半径。"),
     "panel.rimWidth": ("底欄邊緣折射帶的寬度。", "底栏边缘折射带的宽度。"),
     "panel.rimRefraction": ("邊緣折射帶把後方內容彎折的強度。", "边缘折射带把后方内容弯折的强度。"),
+    "panel.saturation": ("底欄後方內容的色彩飽和度（1 = 不變，越大越鮮豔）。", "底栏后方内容的色彩饱和度（1 = 不变，越大越鲜艳）。"),
     "lens.liftScaleX": ("按住後透鏡寬度相對於靜止藥丸的倍率。", "按住后透镜宽度相对于静止胶囊的倍率。"),
     "lens.liftScaleY": ("按住後透鏡高度相對於靜止藥丸的倍率。", "按住后透镜高度相对于静止胶囊的倍率。"),
     "lens.contentScale": ("透鏡裡看到的底欄面板，相對於透鏡外底欄的大小（以透鏡中心縮放）。", "透镜里看到的底栏面板，相对于透镜外底栏的大小（以透镜中心缩放）。"),
@@ -94,6 +101,11 @@ ZH = {
     "motion.jellyStretchX": ("每單位速度造成的橫向拉伸；越大越有果凍感。", "每单位速度造成的横向拉伸；越大越有果冻感。"),
     "motion.jellyStretchY": ("每單位速度造成的縱向壓扁。", "每单位速度造成的纵向压扁。"),
     "motion.jellyLimit": ("拉伸與壓扁的比例上限；0.2 對應最寬約多 25%。", "拉伸与压扁的比例上限；0.2 对应最宽约多 25%。"),
+    "edge.outlineWidth": ("緊貼玻璃外側的深色線的寬度。", "紧贴玻璃外侧的深色线的宽度。"),
+    "edge.outlineAlpha": ("深色線在左右兩端的不透明度（0 = 關閉）。", "深色线在左右两端的不透明度（0 = 关闭）。"),
+    "edge.outlineTopBottom": ("深色線在上下緣的強度，相對於左右兩端。", "深色线在上下缘的强度，相对于左右两端。"),
+    "edge.lightWidth": ("上下緣內側亮帶的寬度。", "上下缘内侧亮带的宽度。"),
+    "edge.lightAlpha": ("亮帶的不透明度，往左右兩端淡出（0 = 關閉）。", "亮带的不透明度，往左右两端淡出（0 = 关闭）。"),
 }
 
 HEAD = {

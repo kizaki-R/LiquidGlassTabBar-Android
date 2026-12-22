@@ -4,7 +4,7 @@
 
 Jetpack Compose 的底部标签栏（以下称底栏）。按住选中胶囊时，它会变成一片玻璃透镜：浮起来，把底栏后面的画面模糊、折射，边缘带一圈很细的彩色边，还会顺着手指拖动的方向微微拉长。松手后停在最近的标签；单击则是胶囊滑向新的标签。
 
-透镜是用 AGSL 着色器画的，需要 Android 13（API 33）。外观和动画背后的数值，是同一个 `LiquidGlassStyle` 对象的 39 个字段，全部列在 [docs/PARAMETERS.zh-CN.md](docs/PARAMETERS.zh-CN.md)。
+透镜是用 AGSL 着色器画的，需要 Android 13（API 33）。外观和动画背后的数值，是同一个 `LiquidGlassStyle` 对象的 45 个字段，全部列在 [docs/PARAMETERS.zh-CN.md](docs/PARAMETERS.zh-CN.md)。
 
 ## 要求
 
@@ -117,6 +117,19 @@ LiquidGlassTabBar(
 }
 ```
 
+### 再点一次当前的标签
+
+选中项改变时才会调用 `onTabSelected`。点到已经选中的标签，要用 `onTabReselected` 接，常见用途是把列表滚回顶部。拖一圈又回到原位不算。
+
+```kotlin
+LiquidGlassTabBar(
+    selectedIndex = selected,
+    onTabSelected = { selected = it },
+    onTabReselected = { scope.launch { listState.animateScrollToItem(0) } },
+    tabsCount = 4,
+) { /* ... */ }
+```
+
 ## 调整外观
 
 从你主题的默认样式开始，只改要改的字段。
@@ -130,7 +143,9 @@ val style = LiquidGlassDefaults.style(darkTheme).copy(
 LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = style) { /* ... */ }
 ```
 
-`darkTheme` 请传应用自己的主题。它的默认值是系统主题，应用如果有自己的深色切换，就会对不上。样式有五组：`metrics`、`panel`、`lens`、`colors`、`motion`。自己建一组时（像上面的 `LiquidGlassLens(dispersion = 3.dp)`），那一组没写到的字段都回到默认值。`colors` 没有自己的默认值，请从 `LiquidGlassDefaults.colors(darkTheme).copy(...)` 开始。
+`darkTheme` 请传应用自己的主题。它的默认值是系统主题，应用如果有自己的深色切换，就会对不上。样式有六组：`metrics`、`panel`、`lens`、`colors`、`motion`、`edge`。自己建一组时（像上面的 `LiquidGlassLens(dispersion = 3.dp)`），那一组没写到的字段都回到默认值。`colors` 没有自己的默认值，请从 `LiquidGlassDefaults.colors(darkTheme).copy(...)` 开始。
+
+另外有一套现成样式 `LiquidGlassDefaults.clearStyle(darkTheme)`：底栏更透，玻璃外围多一条深色线，上下缘内侧多一道亮带。底栏后面的文字会透出深色的糊影，采用前请在自己的画面上确认图标还看得清楚。
 
 最常会动到的几个：
 
@@ -145,7 +160,7 @@ LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = style) { /* ... */ }
 | 底栏的颜色与透明度 | `colors.panelColor` | 浅色 `#FAFAFA`、0.8；深色 `#0C0C0E`、0.9 |
 | 底栏高度 | `metrics.barHeight` | `54.dp` |
 
-39 个字段连同浅色、深色的默认值，都在 [docs/PARAMETERS.zh-CN.md](docs/PARAMETERS.zh-CN.md)。
+45 个字段连同浅色、深色的默认值，都在 [docs/PARAMETERS.zh-CN.md](docs/PARAMETERS.zh-CN.md)。
 
 ## 搭配 AI 编程助手
 
@@ -180,10 +195,10 @@ npx skills add kizaki-R/LiquidGlassTabBar-Android -g
 
 ## 限制
 
-- 只支持 Android。透镜需要 API 33；API 32 会跳过透镜着色器，胶囊画成没有折射和彩边的半透明形状，这条路径只在模拟器的浅色主题跑过；API 32 以下还没跑过。
+- 只支持 Android。透镜需要 API 33；API 32 会跳过透镜着色器，胶囊画成没有折射和彩边的半透明形状，这条路径只在模拟器跑过，浅色和深色主题都有；API 32 以下还没跑过。
 - 真机只跑过一部手机：Android 16（API 36）；另在 x86_64 模拟器跑过 API 32 至 35。模拟器是软件渲染，不能代表帧率。低端机型的性能没有测过，也没有计划测；目标机型若在意流畅度，请自行实测。
 - 彩色边很细，内容里有锐利边缘的地方最容易看到，纯色背景上很淡。
-- 从右到左的布局，代码里有处理，没试过。
+- 从右到左的布局只在 API 33 模拟器的浅色主题跑过。
 - 每格等宽、排成一行。徽标、文字标签之类的东西，放在你传进来的标签内容里。
 
 ## 来源与许可

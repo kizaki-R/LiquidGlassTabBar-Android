@@ -4,7 +4,7 @@ English · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md)
 
 A bottom tab bar for Jetpack Compose in which the selected pill becomes a glass lens while you press it. Hold the pill and it lifts, blurs and bends whatever is behind the bar, gets a thin color fringe along its rim, and stretches a little in the direction you drag. Let go and it settles on the nearest tab. A plain tap makes the pill glide across to the new tab.
 
-The lens is drawn by an AGSL shader, so it needs Android 13 (API 33). The numbers behind the look and the motion are the 39 fields of one `LiquidGlassStyle` object, listed in [docs/PARAMETERS.md](docs/PARAMETERS.md).
+The lens is drawn by an AGSL shader, so it needs Android 13 (API 33). The numbers behind the look and the motion are the 45 fields of one `LiquidGlassStyle` object, listed in [docs/PARAMETERS.md](docs/PARAMETERS.md).
 
 ## Requirements
 
@@ -117,6 +117,19 @@ LiquidGlassTabBar(
 }
 ```
 
+### Tapping the current tab again
+
+`onTabSelected` is only called when the selection changes. For a tap on the tab that is already selected, pass `onTabReselected`; scrolling the list back to the top is the usual use. A drag that ends where it began does not count.
+
+```kotlin
+LiquidGlassTabBar(
+    selectedIndex = selected,
+    onTabSelected = { selected = it },
+    onTabReselected = { scope.launch { listState.animateScrollToItem(0) } },
+    tabsCount = 4,
+) { /* ... */ }
+```
+
 ## Changing the look
 
 Start from the default style for your theme and override what you need.
@@ -130,7 +143,9 @@ val style = LiquidGlassDefaults.style(darkTheme).copy(
 LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = style) { /* ... */ }
 ```
 
-Pass your app's own theme as `darkTheme`; it defaults to the system's, which is wrong if your app has an in-app switch. A style holds five groups: `metrics`, `panel`, `lens`, `colors` and `motion`. Building a group yourself, as `LiquidGlassLens(dispersion = 3.dp)` does above, sets every other field of that group to its default. `colors` has no defaults of its own; start from `LiquidGlassDefaults.colors(darkTheme).copy(...)`.
+Pass your app's own theme as `darkTheme`; it defaults to the system's, which is wrong if your app has an in-app switch. A style holds six groups: `metrics`, `panel`, `lens`, `colors`, `motion` and `edge`. Building a group yourself, as `LiquidGlassLens(dispersion = 3.dp)` does above, sets every other field of that group to its default. `colors` has no defaults of its own; start from `LiquidGlassDefaults.colors(darkTheme).copy(...)`.
+
+There is a second ready-made style. `LiquidGlassDefaults.clearStyle(darkTheme)` lets more of the content through the bar, and draws a dark line around the glass with a light band inside its top and bottom edges. Text behind the bar shows through as dark smudges, so check your icons over your own screens before you pick it.
 
 The ones you are most likely to reach for:
 
@@ -145,7 +160,7 @@ The ones you are most likely to reach for:
 | Bar color and opacity | `colors.panelColor` | light `#FAFAFA` at 0.8, dark `#0C0C0E` at 0.9 |
 | Bar height | `metrics.barHeight` | `54.dp` |
 
-All 39 fields, with the light and dark defaults, are in [docs/PARAMETERS.md](docs/PARAMETERS.md).
+All 45 fields, with the light and dark defaults, are in [docs/PARAMETERS.md](docs/PARAMETERS.md).
 
 ## Using it with an AI coding assistant
 
@@ -180,10 +195,10 @@ The color fringe has its own width and strength in the shader and no longer depe
 
 ## Limits
 
-- Android only. The lens needs API 33. On API 32 the code skips the lens shader and the pill is drawn as a plain translucent capsule without refraction or color fringe; that was run on an emulator in the light theme only. Below API 32 has not been run.
+- Android only. The lens needs API 33. On API 32 the code skips the lens shader and the pill is drawn as a plain translucent capsule without refraction or color fringe; that was run on an emulator in the light and dark themes. Below API 32 has not been run.
 - Run on one phone, Android 16 (API 36), and on x86_64 emulators for API 32 to 35. The emulators use software rendering, so they say nothing about frame rate. Performance on low-end devices has not been measured and no measurement is planned; if frame rate matters on your target devices, test there.
 - The fringe is thin, and is easiest to see where the rim crosses a sharp edge in the content. Over flat color it is faint.
-- Right-to-left layouts are handled in the code and have not been tried.
+- Right-to-left layouts were run on an API 33 emulator only, in the light theme.
 - Equal-width slots in one row. Badges, labels and similar belong in the tab content you pass in.
 
 ## Credits and license

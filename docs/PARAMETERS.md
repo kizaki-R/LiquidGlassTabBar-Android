@@ -28,6 +28,7 @@ The frosted glass of the bar itself, not the lens.
 | `blur` | `16.dp` | Blur of the content behind the bar. |
 | `rimWidth` | `12.dp` | Width of the refracting rim along the bar's edge. |
 | `rimRefraction` | `20.dp` | How strongly that rim bends the content behind it. |
+| `saturation` | `1f` | Color saturation of the content behind the bar (1 = unchanged, higher = more vivid). |
 
 ## Lens (`lens`)
 
@@ -77,6 +78,18 @@ Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher
 | `jellyStretchX` | `0.75f` | Horizontal stretch per unit of velocity (larger = more jelly). |
 | `jellyStretchY` | `0.25f` | Vertical squash per unit of velocity. |
 | `jellyLimit` | `0.2f` | Largest stretch / squash fraction (0.2 = up to about +25% wide). |
+
+## Edge lines (`edge`)
+
+Lines along the edge of the bar and of the lifted lens. Both are off by default; `LiquidGlassDefaults.clearStyle` turns them on.
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `outlineWidth` | `0.7.dp` | Width of the dark line just outside the glass. |
+| `outlineAlpha` | `0f` | Opacity of that dark line at the left and right ends (0 = off). |
+| `outlineTopBottom` | `0.4f` | Strength of the dark line along the top and bottom, relative to the ends. |
+| `lightWidth` | `1.dp` | Width of the light band just inside the top and bottom edges. |
+| `lightAlpha` | `0f` | Opacity of that light band; it fades out toward the left and right ends (0 = off). |
 
 ## Example
 
