@@ -190,7 +190,8 @@ object LiquidGlassDefaults {
             panel = LiquidGlassPanel(blur = 10.dp, saturation = 1.5f),
             colors = if (darkTheme) {
                 colors(true).copy(
-                    panelColor = Color(0xFF121214).copy(alpha = 0.55f),
+                    panelColor = Color(0xFF121214).copy(alpha = 0.76f),
+                    restingPillColor = Color.White.copy(alpha = 0.07f),
                     lensSeenBlur = 6.dp,
                 )
             } else {
