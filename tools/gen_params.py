@@ -141,7 +141,7 @@ REQ = {"en": "required", "zh-TW": "必填", "zh-CN": "必填"}
 COMPONENTS = [
     ("LiquidGlassTabBar", "LiquidGlassTabBar.kt", [
         ("selectedIndex", None, None, ("Index of the selected slot, counted from 0.", "目前選取的是第幾格，從 0 算起。", "当前选中的是第几格，从 0 算起。")),
-        ("onTabSelected", None, None, ("Called with the new index when the selection changes.", "選取改變時呼叫，傳入新的格數。", "选中项改变时调用，传入新的格数。")),
+        ("onTabSelected", None, None, ("Called with the new index when the user picks another tab, by touch or through an accessibility service. Not called when your app changes `selectedIndex` itself.", "使用者選了別的分頁時呼叫，傳入新的格數；觸控和無障礙服務都算。App 自己改 `selectedIndex` 時不會呼叫。", "用户选了别的标签时调用，传入新的格数；触控和无障碍服务都算。App 自己改 `selectedIndex` 时不会调用。")),
         ("tabsCount", None, None, ("Number of slots in the bar, including ones that are not tabs.", "底欄的總格數，不是分頁的格子也要算。", "底栏的总格数，不是标签的格子也要算。")),
         ("modifier", "Modifier", "`Modifier`", ("Position and width of the bar. The bar fills the width it is given, so horizontal padding here makes it narrower.", "底欄的位置和寬度。底欄會填滿拿到的寬度，在這裡加水平 padding 就會變窄。", "底栏的位置和宽度。底栏会填满拿到的宽度，在这里加水平 padding 就会变窄。")),
         ("backdrop", "*", {"en": "from `LiquidGlassScaffold`", "zh-TW": "由 `LiquidGlassScaffold` 提供", "zh-CN": "由 `LiquidGlassScaffold` 提供"}, ("The content the glass bends. Pass it only if you do not use the scaffold.", "玻璃要彎折的內容。不用 Scaffold 時才需要自己傳。", "玻璃要弯折的内容。不用 Scaffold 时才需要自己传。")),
@@ -153,7 +153,6 @@ COMPONENTS = [
         ("content", None, None, ("The slots, from first to last.", "每一格的內容，從第一格排到最後一格。", "每一格的内容，从第一格排到最后一格。")),
     ]),
     ("LiquidGlassTab", "LiquidGlassTabBar.kt", [
-        ("onClick", None, None, ("What a click from an accessibility service does. Touches go through `onTabSelected`.", "無障礙服務觸發點擊時要做的事。一般觸控走 `onTabSelected`。", "无障碍服务触发点击时要做的事。一般触控走 `onTabSelected`。")),
         ("modifier", "Modifier", "`Modifier`", ("Applied to the slot.", "套用在這一格上。", "应用在这一格上。")),
         ("content", None, None, ("Icon, label or anything else, stacked in a column. Their size and resting color are yours to set here.", "圖示、文字或其他內容，直向排列。大小和靜止時的顏色在這裡自己設。", "图标、文字或其他内容，纵向排列。大小和静止时的颜色在这里自己设。")),
     ]),
@@ -282,7 +281,7 @@ def check_components():
     """Stops if COMPONENTS and the function signatures disagree."""
     for fn, fname, params in COMPONENTS:
         text = open(os.path.join(PKG, fname), encoding="utf-8").read()
-        sig = re.search(r"\nfun (?:RowScope\.)?%s\((.*?)\n\) \{" % fn, text, re.S).group(1)
+        sig = re.search(r"\nfun (?:RowScope\.)?%s\((.*?)\n\) [{=]" % fn, text, re.S).group(1)
         found = re.findall(r"\n    (\w+): (.*?)(?=,\n    \w+: |,?$)", sig, re.S)
         assert [n for n, _ in found] == [p[0] for p in params], "%s: parameters changed: %s" % (fn, [n for n, _ in found])
         for (name, decl), (_, default, _, _) in zip(found, params):

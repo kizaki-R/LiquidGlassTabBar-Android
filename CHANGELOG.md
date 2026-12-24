@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- `LiquidGlassTab` no longer needs `onClick`. A click from an accessibility service now goes through the bar's `onTabSelected` and `onTabReselected`, like a tap. The old form still compiles, with a deprecation warning, and works as before; to move over, delete the `onClick` argument.
+- New `sample` app, and pictures in the README.
+
+0.3.1 was not published on its own. Its fixes, listed below, are part of this release.
+
 ## 0.3.1
 
 Fixed:

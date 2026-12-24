@@ -19,7 +19,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
  *         LiquidGlassTabBar(
  *             selectedIndex = selected, onTabSelected = { selected = it }, tabsCount = 4,
  *             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 20.dp),
- *         ) { ... LiquidGlassTab(onClick = { ... }) { Icon(...) } ... }
+ *         ) { ... LiquidGlassTab { Icon(...) } ... }
  *     },
  * ) {
  *     MyScreen()   // draw edge to edge: it must extend under the bar

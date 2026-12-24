@@ -25,7 +25,7 @@
 | 參數 | 預設值 | 作用 |
 |---|---|---|
 | `selectedIndex` | 必填 | 目前選取的是第幾格，從 0 算起。 |
-| `onTabSelected` | 必填 | 選取改變時呼叫，傳入新的格數。 |
+| `onTabSelected` | 必填 | 使用者選了別的分頁時呼叫，傳入新的格數；觸控和無障礙服務都算。App 自己改 `selectedIndex` 時不會呼叫。 |
 | `tabsCount` | 必填 | 底欄的總格數，不是分頁的格子也要算。 |
 | `modifier` | `Modifier` | 底欄的位置和寬度。底欄會填滿拿到的寬度，在這裡加水平 padding 就會變窄。 |
 | `backdrop` | 由 `LiquidGlassScaffold` 提供 | 玻璃要彎折的內容。不用 Scaffold 時才需要自己傳。 |
@@ -40,7 +40,6 @@
 
 | 參數 | 預設值 | 作用 |
 |---|---|---|
-| `onClick` | 必填 | 無障礙服務觸發點擊時要做的事。一般觸控走 `onTabSelected`。 |
 | `modifier` | `Modifier` | 套用在這一格上。 |
 | `content` | 必填 | 圖示、文字或其他內容，直向排列。大小和靜止時的顏色在這裡自己設。 |
 

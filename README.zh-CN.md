@@ -4,6 +4,12 @@
 
 Jetpack Compose 的底部标签栏（以下称底栏）。按住选中胶囊时，它会变成一片玻璃透镜：浮起来，把底栏后面的画面模糊、折射，边缘带一圈很细的彩色边，还会随手指的速度微微变形。松手后停在最近的标签；单击则是胶囊滑向新的标签。
 
+![拖着胶囊滑过底栏，再点一下标签](docs/images/drag.gif)
+
+![按住胶囊时的四种样子](docs/images/styles.png)
+
+上排浅色、下排深色；左边是默认样式，右边是 `clearStyle`。两张图都是在 API 33 模拟器上，从[示例 app](#示例-app) 截取的。
+
 透镜是用 AGSL 着色器画的，需要 Android 13（API 33）。外观和动画背后的数值，是同一个 `LiquidGlassStyle` 对象的 45 个字段。每个字段的说明，以及透镜大小怎么算，都在[所有参数](#所有参数)。
 
 ## 要求
@@ -38,7 +44,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.3.1")
+    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.4.0")
 }
 ```
 
@@ -80,8 +86,8 @@ fun App() {
                     Icons.Outlined.Search to "搜索",
                     Icons.Outlined.Favorite to "收藏",
                     Icons.Outlined.Person to "我的",
-                ).forEachIndexed { index, (icon, label) ->
-                    LiquidGlassTab(onClick = { selected = index }) {
+                ).forEach { (icon, label) ->
+                    LiquidGlassTab {
                         Icon(icon, contentDescription = label, tint = tint)
                     }
                 }
@@ -93,7 +99,7 @@ fun App() {
 }
 ```
 
-要 import 的是 `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`、`LiquidGlassTabBar` 和 `LiquidGlassTab`。示例用 Material 3 的 `Icon`，图标来自 `androidx.compose.material:material-icons-core`；Material 3 不会把这个包对外提供，照抄示例就要自己加上。标签里放任何 composable 都可以。每个标签会告诉无障碍服务自己有没有被选中，名称则取自你放进去的 `contentDescription` 或文字。
+要 import 的是 `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`、`LiquidGlassTabBar` 和 `LiquidGlassTab`。示例用 Material 3 的 `Icon`，图标来自 `androidx.compose.material:material-icons-core`；Material 3 不会把这个包对外提供，照抄示例就要自己加上。标签里放任何 composable 都可以。每个标签会告诉无障碍服务自己有没有被选中，名称则取自你放进去的 `contentDescription` 或文字。无障碍服务触发的点击同样走 `onTabSelected`，标签不用另外写点击处理。
 
 Scaffold 会把你的画面录下来，让底栏有东西可以折射，整个设置就是这一层包装。另外有两条规则。真正的画面要放在 Scaffold 的内容里，而且要延伸到底栏后面，画面若在底栏上方就结束，玻璃就没有东西可以弯折。底栏则放在 `bar` 区，不要放进内容里，否则它会折射到自己。
 
@@ -110,14 +116,14 @@ LiquidGlassTabBar(
     tabsCount = 5,
     isSelectable = { it != 2 },
 ) {
-    LiquidGlassTab(onClick = { selected = 0 }) { Icon(Icons.Outlined.Home, "首页", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 1 }) { Icon(Icons.Outlined.Search, "搜索", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Home, "首页", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Search, "搜索", tint = tint) }
     Box(
         Modifier.weight(1f).fillMaxHeight().clickable { /* 打开发布界面 */ },
         contentAlignment = Alignment.Center,
     ) { Icon(Icons.Outlined.Add, contentDescription = "新增", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 3 }) { Icon(Icons.Outlined.Favorite, "收藏", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 4 }) { Icon(Icons.Outlined.Person, "我的", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Favorite, "收藏", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Person, "我的", tint = tint) }
 }
 ```
 
@@ -132,6 +138,18 @@ LiquidGlassTabBar(
     onTabReselected = { scope.launch { listState.animateScrollToItem(0) } },
     tabsCount = 4,
 ) { /* ... */ }
+```
+
+### 不让用户进入某个标签
+
+胶囊跟着 `selectedIndex` 走，App 自己改这个值也一样。如果某次选中不该成立（例如要先登录），在 `onTabSelected` 里不要改 `selectedIndex` 就好，胶囊大约半秒后会自己回去。
+
+## 示例 app
+
+`sample` 文件夹是一个小 app：底栏盖在可滚动的列表上，中间有一个按钮，还能切换通透样式和深色主题。
+
+```bash
+./gradlew :sample:installDebug
 ```
 
 ## 调整外观
@@ -185,7 +203,7 @@ LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = LiquidGlassDefaults.c
 | 参数 | 默认值 | 作用 |
 |---|---|---|
 | `selectedIndex` | 必填 | 当前选中的是第几格，从 0 算起。 |
-| `onTabSelected` | 必填 | 选中项改变时调用，传入新的格数。 |
+| `onTabSelected` | 必填 | 用户选了别的标签时调用，传入新的格数；触控和无障碍服务都算。App 自己改 `selectedIndex` 时不会调用。 |
 | `tabsCount` | 必填 | 底栏的总格数，不是标签的格子也要算。 |
 | `modifier` | `Modifier` | 底栏的位置和宽度。底栏会填满拿到的宽度，在这里加水平 padding 就会变窄。 |
 | `backdrop` | 由 `LiquidGlassScaffold` 提供 | 玻璃要弯折的内容。不用 Scaffold 时才需要自己传。 |
@@ -200,7 +218,6 @@ LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = LiquidGlassDefaults.c
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
-| `onClick` | 必填 | 无障碍服务触发点击时要做的事。一般触控走 `onTabSelected`。 |
 | `modifier` | `Modifier` | 应用在这一格上。 |
 | `content` | 必填 | 图标、文字或其他内容，纵向排列。大小和静止时的颜色在这里自己设。 |
 
@@ -360,7 +377,7 @@ npx skills add kizaki-R/LiquidGlassTabBar-Android -g
 - 真机跑过两部手机：Android 16（API 36）和 Android 17（API 37）；另在 x86_64 模拟器跑过 API 32 至 35。模拟器是软件渲染，不能代表帧率。低端机型的性能没有测过，也没有计划测；目标机型若在意流畅度，请自行实测。
 - 彩色边很细，内容里有锐利边缘的地方最容易看到，纯色背景上很淡。
 - 从右到左的布局在一部手机（API 37）和 API 33 模拟器跑过，只试了浅色主题。
-- 选中状态是在一部手机和模拟器上，从无障碍信息读出来确认的；还没用 TalkBack 实际听过。
+- 选中状态是在一部手机和模拟器上，从无障碍信息读出来确认的；无障碍服务触发的点击只有 JVM 上的自动测试验证过。两者都还没用 TalkBack 实际听过。
 - 每格等宽、排成一行。徽标、文字标签之类的东西，放在你传进来的标签内容里。
 
 ## 来源与许可

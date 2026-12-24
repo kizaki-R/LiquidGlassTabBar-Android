@@ -4,6 +4,12 @@
 
 Jetpack Compose 的底部分頁列（以下稱底欄）。按住選取藥丸時，它會變成一片玻璃透鏡：浮起來，把底欄後面的畫面模糊、折射，邊緣帶一圈很細的彩色邊，還會隨手指的速度微微變形。放手後停在最近的分頁；單擊則是藥丸滑向新的分頁。
 
+![拖著藥丸滑過底欄，再點一下分頁](docs/images/drag.gif)
+
+![按住藥丸時的四種樣子](docs/images/styles.png)
+
+上排淺色、下排深色；左邊是預設樣式，右邊是 `clearStyle`。兩張圖都是在 API 33 模擬器上，從[範例 app](#範例-app) 擷取的。
+
 透鏡是用 AGSL 著色器畫的，需要 Android 13（API 33）。外觀和動畫背後的數值，是同一個 `LiquidGlassStyle` 物件的 45 個欄位。每個欄位的說明，以及透鏡大小怎麼算，都在[所有參數](#所有參數)。
 
 ## 需求
@@ -38,7 +44,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.3.1")
+    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.4.0")
 }
 ```
 
@@ -80,8 +86,8 @@ fun App() {
                     Icons.Outlined.Search to "搜尋",
                     Icons.Outlined.Favorite to "收藏",
                     Icons.Outlined.Person to "我的",
-                ).forEachIndexed { index, (icon, label) ->
-                    LiquidGlassTab(onClick = { selected = index }) {
+                ).forEach { (icon, label) ->
+                    LiquidGlassTab {
                         Icon(icon, contentDescription = label, tint = tint)
                     }
                 }
@@ -93,7 +99,7 @@ fun App() {
 }
 ```
 
-要 import 的是 `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`、`LiquidGlassTabBar` 和 `LiquidGlassTab`。範例用 Material 3 的 `Icon`，圖示來自 `androidx.compose.material:material-icons-core`；Material 3 不會把這個套件對外提供，照抄範例就要自己加上。分頁裡放任何 composable 都可以。每個分頁會告訴無障礙服務自己有沒有被選取，名稱則取自你放進去的 `contentDescription` 或文字。
+要 import 的是 `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`、`LiquidGlassTabBar` 和 `LiquidGlassTab`。範例用 Material 3 的 `Icon`，圖示來自 `androidx.compose.material:material-icons-core`；Material 3 不會把這個套件對外提供，照抄範例就要自己加上。分頁裡放任何 composable 都可以。每個分頁會告訴無障礙服務自己有沒有被選取，名稱則取自你放進去的 `contentDescription` 或文字。無障礙服務觸發的點擊同樣走 `onTabSelected`，分頁不用另外寫點擊處理。
 
 Scaffold 會把你的畫面錄下來，讓底欄有東西可以折射，整個設定就是這一層包裝。另外有兩條規則。真正的畫面要放在 Scaffold 的內容裡，而且要延伸到底欄後面，畫面若在底欄上方就結束，玻璃就沒有東西可以彎折。底欄則放在 `bar` 區，不要放進內容裡，否則它會折射到自己。
 
@@ -110,14 +116,14 @@ LiquidGlassTabBar(
     tabsCount = 5,
     isSelectable = { it != 2 },
 ) {
-    LiquidGlassTab(onClick = { selected = 0 }) { Icon(Icons.Outlined.Home, "首頁", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 1 }) { Icon(Icons.Outlined.Search, "搜尋", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Home, "首頁", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Search, "搜尋", tint = tint) }
     Box(
         Modifier.weight(1f).fillMaxHeight().clickable { /* 開啟發文畫面 */ },
         contentAlignment = Alignment.Center,
     ) { Icon(Icons.Outlined.Add, contentDescription = "新增", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 3 }) { Icon(Icons.Outlined.Favorite, "收藏", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 4 }) { Icon(Icons.Outlined.Person, "我的", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Favorite, "收藏", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Person, "我的", tint = tint) }
 }
 ```
 
@@ -132,6 +138,18 @@ LiquidGlassTabBar(
     onTabReselected = { scope.launch { listState.animateScrollToItem(0) } },
     tabsCount = 4,
 ) { /* ... */ }
+```
+
+### 不讓使用者進入某個分頁
+
+藥丸跟著 `selectedIndex` 走，App 自己改這個值也一樣。如果某次選取不該成立（例如要先登入），在 `onTabSelected` 裡不要改 `selectedIndex` 就好，藥丸大約半秒後會自己回去。
+
+## 範例 app
+
+`sample` 資料夾是一個小 app：底欄蓋在可捲動的清單上，中間有一顆按鈕，還能切換通透樣式和深色主題。
+
+```bash
+./gradlew :sample:installDebug
 ```
 
 ## 調整外觀
@@ -185,7 +203,7 @@ LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = LiquidGlassDefaults.c
 | 參數 | 預設值 | 作用 |
 |---|---|---|
 | `selectedIndex` | 必填 | 目前選取的是第幾格，從 0 算起。 |
-| `onTabSelected` | 必填 | 選取改變時呼叫，傳入新的格數。 |
+| `onTabSelected` | 必填 | 使用者選了別的分頁時呼叫，傳入新的格數；觸控和無障礙服務都算。App 自己改 `selectedIndex` 時不會呼叫。 |
 | `tabsCount` | 必填 | 底欄的總格數，不是分頁的格子也要算。 |
 | `modifier` | `Modifier` | 底欄的位置和寬度。底欄會填滿拿到的寬度，在這裡加水平 padding 就會變窄。 |
 | `backdrop` | 由 `LiquidGlassScaffold` 提供 | 玻璃要彎折的內容。不用 Scaffold 時才需要自己傳。 |
@@ -200,7 +218,6 @@ LiquidGlassTabBar(/* ... */ darkTheme = darkTheme, style = LiquidGlassDefaults.c
 
 | 參數 | 預設值 | 作用 |
 |---|---|---|
-| `onClick` | 必填 | 無障礙服務觸發點擊時要做的事。一般觸控走 `onTabSelected`。 |
 | `modifier` | `Modifier` | 套用在這一格上。 |
 | `content` | 必填 | 圖示、文字或其他內容，直向排列。大小和靜止時的顏色在這裡自己設。 |
 
@@ -360,7 +377,7 @@ npx skills add kizaki-R/LiquidGlassTabBar-Android -g
 - 實機跑過兩支手機：Android 16（API 36）和 Android 17（API 37）；另在 x86_64 模擬器跑過 API 32 至 35。模擬器是軟體繪製，不能代表畫面流暢度。低階機型的效能沒有量過，也沒有計畫量；目標機型若在意流暢度，請自行實測。
 - 彩色邊很細，內容裡有銳利邊緣的地方最容易看到，純色背景上很淡。
 - 從右到左的版面在一支手機（API 37）和 API 33 模擬器跑過，只試了淺色主題。
-- 選取狀態是在一支手機和模擬器上，從無障礙資訊讀出來確認的；還沒用 TalkBack 實際聽過。
+- 選取狀態是在一支手機和模擬器上，從無障礙資訊讀出來確認的；無障礙服務觸發的點擊只有 JVM 上的自動測試驗證過。兩者都還沒用 TalkBack 實際聽過。
 - 每格等寬、排成一列。徽章、文字標籤之類的東西，放在你傳進來的分頁內容裡。
 
 ## 來源與授權

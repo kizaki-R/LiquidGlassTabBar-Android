@@ -109,8 +109,13 @@ private const val SelectionTimeoutMillis = 500L
 /** Lets the library's own tests find the selection pill. */
 internal const val PillTestTag = "LiquidGlassPill"
 
-/** What a tab needs to find its own slot and tell accessibility services whether it is the selected one. */
-internal data class GlassTabSlots(val count: Int, val selectedIndex: Int)
+/** What a tab needs to find its own slot, say whether it is the selected one, and be activated without touch. */
+internal data class GlassTabSlots(
+    val count: Int,
+    val selectedIndex: Int,
+    val isSelectable: (Int) -> Boolean,
+    val onClick: (Int) -> Unit
+)
 
 internal val LocalGlassTabSlots =
     compositionLocalOf<GlassTabSlots?> { null }
@@ -262,6 +267,12 @@ fun LiquidGlassTabBar(
         }
     }
 
+    // A tab activated by an accessibility service: same callbacks as a tap.
+    val clickSlot = remember(animationScope) {
+        { index: Int -> if (index == selectedTabIndex()) currentOnTabReselected(index) else select(index) }
+    }
+    val slotIsSelectable = remember { { index: Int -> currentIsSelectable(index) } }
+
     fun nearestSelectable(from: Int, preferredDirection: Int): Int {
         if (currentIsSelectable(from)) return from
         for (step in 1 until tabsCount) {
@@ -401,7 +412,7 @@ fun LiquidGlassTabBar(
             )
         }
 
-        val slots = GlassTabSlots(tabsCount, selectedIndex)
+        val slots = GlassTabSlots(tabsCount, selectedIndex, slotIsSelectable, clickSlot)
         val panelGrow = {
             lerp(1f, 1f + with(density) { m.panelPressGrow.toPx() } / barWidth, dampedDragAnimation.pressProgress)
         }
@@ -575,13 +586,34 @@ fun LiquidGlassTabBar(
 }
 
 /**
- * One selectable slot in [LiquidGlassTabBar]; grows with the pill while it is pressed. It works out its own slot from
- * where it is placed, so accessibility services are told which tab is selected without any extra parameter.
+ * One selectable slot in [LiquidGlassTabBar]; grows with the pill while it is pressed. Icon and label in [content] are
+ * stacked and centered. The tab works out its own slot from where it is placed, so it needs no index.
+ *
+ * A tap, a drag and an activation by an accessibility service all go through the bar's `onTabSelected` and
+ * `onTabReselected`, so a tab has no click handler of its own.
  */
+@Composable
+fun RowScope.LiquidGlassTab(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) = GlassTab(onClick = null, modifier = modifier, content = content)
+
+/** The form used up to 0.3: [onClick] runs only for accessibility services, in place of the bar's `onTabSelected`. */
+@Deprecated(
+    "Leave onClick out: the bar's onTabSelected now covers accessibility services too.",
+    ReplaceWith("LiquidGlassTab(modifier = modifier, content = content)")
+)
 @Composable
 fun RowScope.LiquidGlassTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) = GlassTab(onClick = onClick, modifier = modifier, content = content)
+
+@Composable
+private fun RowScope.GlassTab(
+    onClick: (() -> Unit)?,
+    modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scale = LocalGlassTabScale.current
@@ -590,7 +622,8 @@ fun RowScope.LiquidGlassTab(
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     var slot by remember { mutableIntStateOf(-1) }
     val isSelected = slots != null && slot == slots.selectedIndex
-    val performClick = onClick
+    val performClick: (() -> Unit)? = onClick
+        ?: if (slots != null && slot >= 0 && slots.isSelectable(slot)) ({ slots.onClick(slot) }) else null
     Column(
         modifier
             .onPlaced { coordinates ->
@@ -605,7 +638,7 @@ fun RowScope.LiquidGlassTab(
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 selected = isSelected
-                this.onClick(label = null, action = { performClick(); true })
+                if (performClick != null) this.onClick(label = null, action = { performClick(); true })
             }
             .fillMaxHeight()
             .weight(1f)

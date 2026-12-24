@@ -20,7 +20,7 @@ Ask where the library should come from if the user has not said: JitPack (`com.g
 1. Add the dependency. If the example uses Material icons, `material-icons-core` is a separate artifact that Material 3 does not expose.
 2. Wrap the existing screen in `LiquidGlassScaffold`. The screen goes in the content lambda and keeps its own background.
 3. Put `LiquidGlassTabBar` in the `bar` slot, aligned to the bottom, with `navigationBarsPadding()` and horizontal padding (20 dp looks right).
-4. Fill the bar with `LiquidGlassTab(onClick = { ... }) { /* icon, optional label */ }`, one per slot, in `RowScope` order.
+4. Fill the bar with `LiquidGlassTab { /* icon, optional label */ }`, one per slot, in `RowScope` order. It takes no click handler: touch and accessibility clicks both arrive in `onTabSelected`. The `onClick` form from 0.3 and earlier is deprecated; drop the argument.
 5. Pass `selectedIndex`, `onTabSelected` and `tabsCount`. Pass `darkTheme` from the app's own theme state, not the system's, when the app has an in-app switch.
 6. For a center action button that is not a tab, keep it in the row as a plain composable with `Modifier.weight(1f)` and set `isSelectable = { it != <index> }`. `tabsCount` still counts it.
 7. To react to a tap on the tab that is already selected (scroll to top), pass `onTabReselected`. `onTabSelected` is not called for it.
@@ -35,8 +35,8 @@ LiquidGlassScaffold(
             darkTheme = darkTheme,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 6.dp),
         ) {
-            items.forEachIndexed { i, item ->
-                LiquidGlassTab(onClick = { selected = i }) { Icon(item.icon, item.label, tint = tint) }
+            items.forEach { item ->
+                LiquidGlassTab { Icon(item.icon, item.label, tint = tint) }
             }
         }
     },
@@ -51,6 +51,7 @@ LiquidGlassScaffold(
 - **`lens.rimRefraction` must stay well under about 8 dp.** Deeper than that the rim samples the bar's own panel instead of the content behind, and the light along the rim stops reacting to scrolling. It is the usual cause of "the glass looks fixed".
 - **`colors` has no defaults.** Build it with `LiquidGlassDefaults.colors(darkTheme).copy(...)`, not `LiquidGlassColors(...)`.
 - **Building a group such as `LiquidGlassLens(...)` resets its other fields to the library defaults**, not to whatever the base style had. Use `base.copy(lens = base.lens.copy(...))`; with `clearStyle` this matters for `panel` and `edge` too.
+- **`selectedIndex` must be updated in `onTabSelected`.** If it stays the same, the bar takes that as a refusal and the pill goes back after about half a second. That is also the way to block a tab on purpose, such as one that needs a sign-in.
 - **Icon-only tabs need a `contentDescription`.** The tab reports whether it is selected, but its name comes from its content.
 - **No lens below API 33.** Do not promise the effect on older devices.
 

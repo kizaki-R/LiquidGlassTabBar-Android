@@ -13,10 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -61,7 +65,7 @@ class TabBarStateTest {
                         onTabReselected = { reselections += it },
                         modifier = Modifier.align(Alignment.BottomCenter).width(316.dp).testTag("bar"),
                     ) {
-                        repeat(count) { i -> LiquidGlassTab(onClick = {}, modifier = Modifier.testTag("tab$i")) { Box(Modifier.size(20.dp)) } }
+                        repeat(count) { i -> LiquidGlassTab(Modifier.testTag("tab$i")) { Box(Modifier.size(20.dp)) } }
                     }
                 },
             ) { Box(Modifier.fillMaxSize()) }
@@ -215,6 +219,61 @@ class TabBarStateTest {
         drag(0, 1)
         assertEquals("a drag that ends on it goes on to the next tab", 2, pillSlot())
         assertEquals(listOf(2), selections)
+    }
+
+    private fun activate(slot: Int) {
+        rule.onNodeWithTag("tab$slot").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun accessibilityClickSelects() {
+        show()
+        activate(2)
+        assertEquals(2, pillSlot())
+        assertEquals(listOf(2), selections)
+        activate(2)
+        assertEquals(listOf(2), reselections)
+        assertEquals(listOf(2), selections)
+    }
+
+    @Test
+    fun accessibilityClickInRightToLeft() {
+        show(direction = LayoutDirection.Rtl)
+        activate(2)
+        assertEquals("last tab is on the left", 0, pillSlot())
+        assertEquals(listOf(2), selections)
+    }
+
+    @Test
+    fun accessibilityClickMayBeRefused() {
+        show(onSelected = {})
+        activate(2)
+        assertEquals(0, pillSlot())
+        assertEquals(listOf(2), selections)
+    }
+
+    @Test
+    fun skippedSlotHasNoClickAction() {
+        show(isSelectable = { it != 1 })
+        rule.onNodeWithTag("tab1").assertHasNoClickAction()
+        rule.onNodeWithTag("tab2").assertHasClickAction()
+    }
+
+    @Suppress("DEPRECATION")
+    @Test
+    fun oldTabFormStillRunsItsOwnClick() {
+        val clicks = mutableListOf<Int>()
+        rule.setContent {
+            LiquidGlassScaffold(modifier = Modifier.size(320.dp, 400.dp), bar = {
+                LiquidGlassTabBar(selected, { selections += it }, tabsCount = 2, darkTheme = false) {
+                    repeat(2) { i -> LiquidGlassTab(onClick = { clicks += i }, modifier = Modifier.testTag("tab$i")) {} }
+                }
+            }) { Box(Modifier.fillMaxSize()) }
+        }
+        activate(1)
+        assertEquals(listOf(1), clicks)
+        assertEquals(emptyList<Int>(), selections)
     }
 
     @Test

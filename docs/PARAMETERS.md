@@ -25,7 +25,7 @@ To get a lens of a certain size, divide it by the pill's size. In this example a
 | Parameter | Default | What it does |
 |---|---|---|
 | `selectedIndex` | required | Index of the selected slot, counted from 0. |
-| `onTabSelected` | required | Called with the new index when the selection changes. |
+| `onTabSelected` | required | Called with the new index when the user picks another tab, by touch or through an accessibility service. Not called when your app changes `selectedIndex` itself. |
 | `tabsCount` | required | Number of slots in the bar, including ones that are not tabs. |
 | `modifier` | `Modifier` | Position and width of the bar. The bar fills the width it is given, so horizontal padding here makes it narrower. |
 | `backdrop` | from `LiquidGlassScaffold` | The content the glass bends. Pass it only if you do not use the scaffold. |
@@ -40,7 +40,6 @@ To get a lens of a certain size, divide it by the pill's size. In this example a
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `onClick` | required | What a click from an accessibility service does. Touches go through `onTabSelected`. |
 | `modifier` | `Modifier` | Applied to the slot. |
 | `content` | required | Icon, label or anything else, stacked in a column. Their size and resting color are yours to set here. |
 

@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "LiquidGlassTabBar-Android"
 include(":liquidglass")
+// The app in the screenshots; it is not part of what gets published.
+include(":sample")

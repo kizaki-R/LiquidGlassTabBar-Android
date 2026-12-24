@@ -4,6 +4,12 @@ English · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md)
 
 A bottom tab bar for Jetpack Compose in which the selected pill becomes a glass lens while you press it. Hold the pill and it lifts, blurs and bends whatever is behind the bar, gets a thin color fringe along its rim, and changes shape a little with the speed of your finger. Let go and it settles on the nearest tab. A plain tap makes the pill glide across to the new tab.
 
+![Dragging the pill across the bar, then tapping a tab](docs/images/drag.gif)
+
+![The bar with the pill held, in four versions](docs/images/styles.png)
+
+Top row light, bottom row dark; the default style on the left, `clearStyle` on the right. Both pictures were captured from the [sample app](#sample-app) on an API 33 emulator.
+
 The lens is drawn by an AGSL shader, so it needs Android 13 (API 33). The numbers behind the look and the motion are the 45 fields of one `LiquidGlassStyle` object. All of them, and how the size of the lens is worked out, are under [All parameters](#all-parameters).
 
 ## Requirements
@@ -38,7 +44,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.3.1")
+    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.4.0")
 }
 ```
 
@@ -80,8 +86,8 @@ fun App() {
                     Icons.Outlined.Search to "Search",
                     Icons.Outlined.Favorite to "Favorites",
                     Icons.Outlined.Person to "Profile",
-                ).forEachIndexed { index, (icon, label) ->
-                    LiquidGlassTab(onClick = { selected = index }) {
+                ).forEach { (icon, label) ->
+                    LiquidGlassTab {
                         Icon(icon, contentDescription = label, tint = tint)
                     }
                 }
@@ -93,7 +99,7 @@ fun App() {
 }
 ```
 
-The imports are `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`, `LiquidGlassTabBar` and `LiquidGlassTab`. The example uses Material 3's `Icon` and the icons from `androidx.compose.material:material-icons-core`; Material 3 does not expose that artifact, so add it if you copy the example. Any composable can sit inside a tab. Each tab tells accessibility services whether it is the selected one; its name comes from the `contentDescription` or text you put in it.
+The imports are `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`, `LiquidGlassTabBar` and `LiquidGlassTab`. The example uses Material 3's `Icon` and the icons from `androidx.compose.material:material-icons-core`; Material 3 does not expose that artifact, so add it if you copy the example. Any composable can sit inside a tab. Each tab tells accessibility services whether it is the selected one; its name comes from the `contentDescription` or text you put in it. A click from such a service goes through `onTabSelected` too, so a tab needs no click handler.
 
 The scaffold records your screen so the bar has something to refract; that one wrapper is the whole setup. Two rules go with it. Put your real screen in the scaffold's content and let it run under the bar, because a screen that stops above the bar leaves the glass nothing to bend. And keep the bar in the `bar` slot, outside the content, or it would refract itself.
 
@@ -110,14 +116,14 @@ LiquidGlassTabBar(
     tabsCount = 5,
     isSelectable = { it != 2 },
 ) {
-    LiquidGlassTab(onClick = { selected = 0 }) { Icon(Icons.Outlined.Home, "Home", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 1 }) { Icon(Icons.Outlined.Search, "Search", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Home, "Home", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Search, "Search", tint = tint) }
     Box(
         Modifier.weight(1f).fillMaxHeight().clickable { /* open the composer */ },
         contentAlignment = Alignment.Center,
     ) { Icon(Icons.Outlined.Add, contentDescription = "New", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 3 }) { Icon(Icons.Outlined.Favorite, "Favorites", tint = tint) }
-    LiquidGlassTab(onClick = { selected = 4 }) { Icon(Icons.Outlined.Person, "Profile", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Favorite, "Favorites", tint = tint) }
+    LiquidGlassTab { Icon(Icons.Outlined.Person, "Profile", tint = tint) }
 }
 ```
 
@@ -132,6 +138,18 @@ LiquidGlassTabBar(
     onTabReselected = { scope.launch { listState.animateScrollToItem(0) } },
     tabsCount = 4,
 ) { /* ... */ }
+```
+
+### When a tab may not be opened
+
+The pill follows `selectedIndex`, also when your app changes it by itself. If a selection should not go through, say because the user has to sign in first, leave `selectedIndex` as it is in `onTabSelected`. The pill then goes back after about half a second.
+
+## Sample app
+
+The `sample` folder is a small app with the bar over a scrolling list, a center button, and switches for the clear style and the dark theme.
+
+```bash
+./gradlew :sample:installDebug
 ```
 
 ## Changing the look
@@ -185,7 +203,7 @@ To get a lens of a certain size, divide it by the pill's size. In this example a
 | Parameter | Default | What it does |
 |---|---|---|
 | `selectedIndex` | required | Index of the selected slot, counted from 0. |
-| `onTabSelected` | required | Called with the new index when the selection changes. |
+| `onTabSelected` | required | Called with the new index when the user picks another tab, by touch or through an accessibility service. Not called when your app changes `selectedIndex` itself. |
 | `tabsCount` | required | Number of slots in the bar, including ones that are not tabs. |
 | `modifier` | `Modifier` | Position and width of the bar. The bar fills the width it is given, so horizontal padding here makes it narrower. |
 | `backdrop` | from `LiquidGlassScaffold` | The content the glass bends. Pass it only if you do not use the scaffold. |
@@ -200,7 +218,6 @@ To get a lens of a certain size, divide it by the pill's size. In this example a
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `onClick` | required | What a click from an accessibility service does. Touches go through `onTabSelected`. |
 | `modifier` | `Modifier` | Applied to the slot. |
 | `content` | required | Icon, label or anything else, stacked in a column. Their size and resting color are yours to set here. |
 
@@ -360,7 +377,7 @@ The color fringe has its own width and strength in the shader and no longer depe
 - Run on two phones, Android 16 (API 36) and Android 17 (API 37), and on x86_64 emulators for API 32 to 35. The emulators use software rendering, so they say nothing about frame rate. Performance on low-end devices has not been measured and no measurement is planned; if frame rate matters on your target devices, test there.
 - The fringe is thin, and is easiest to see where the rim crosses a sharp edge in the content. Over flat color it is faint.
 - Right-to-left layouts were run on one phone (API 37) and an API 33 emulator, in the light theme only.
-- The selected state was read from the accessibility tree on a phone and an emulator. It has not been tried with TalkBack speaking.
+- The selected state was read from the accessibility tree on a phone and an emulator. Clicks from an accessibility service are covered by tests on the JVM only. Neither has been tried with TalkBack speaking.
 - Equal-width slots in one row. Badges, labels and similar belong in the tab content you pass in.
 
 ## Credits and license

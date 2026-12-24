@@ -25,7 +25,7 @@
 | 参数 | 默认值 | 作用 |
 |---|---|---|
 | `selectedIndex` | 必填 | 当前选中的是第几格，从 0 算起。 |
-| `onTabSelected` | 必填 | 选中项改变时调用，传入新的格数。 |
+| `onTabSelected` | 必填 | 用户选了别的标签时调用，传入新的格数；触控和无障碍服务都算。App 自己改 `selectedIndex` 时不会调用。 |
 | `tabsCount` | 必填 | 底栏的总格数，不是标签的格子也要算。 |
 | `modifier` | `Modifier` | 底栏的位置和宽度。底栏会填满拿到的宽度，在这里加水平 padding 就会变窄。 |
 | `backdrop` | 由 `LiquidGlassScaffold` 提供 | 玻璃要弯折的内容。不用 Scaffold 时才需要自己传。 |
@@ -40,7 +40,6 @@
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
-| `onClick` | 必填 | 无障碍服务触发点击时要做的事。一般触控走 `onTabSelected`。 |
 | `modifier` | `Modifier` | 应用在这一格上。 |
 | `content` | 必填 | 图标、文字或其他内容，纵向排列。大小和静止时的颜色在这里自己设。 |
 
