@@ -22,6 +22,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // Robolectric needs the merged resources and manifest.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     publishing {
         singleVariant("release") {
             withSourcesJar()
@@ -36,7 +41,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.kizaki-R"
                 artifactId = "liquidglass"
-                version = "0.3.0"
+                version = "0.3.1"
             }
         }
     }
@@ -50,4 +55,11 @@ dependencies {
     // Backdrop (blur / refraction of the content behind) and capsule shapes.
     api("io.github.kyant0:backdrop:2.0.1")
     implementation("io.github.kyant0:shapes:1.2.1")
+
+    // UI tests that run on the JVM: ./gradlew :liquidglass:testDebugUnitTest
+    testImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

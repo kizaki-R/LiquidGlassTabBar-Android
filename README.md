@@ -38,7 +38,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.3.0")
+    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.3.1")
 }
 ```
 

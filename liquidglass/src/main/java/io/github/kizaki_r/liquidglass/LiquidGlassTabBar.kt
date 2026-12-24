@@ -30,6 +30,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,6 +54,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
@@ -79,9 +81,12 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -97,6 +102,12 @@ internal val LocalGlassTabScale =
 /** Non-null only inside the accent copy; tabs tint themselves, other slots (e.g. a "+") stay as-is. */
 internal val LocalGlassTabTint =
     staticCompositionLocalOf<Color?> { null }
+
+/** How long the pill waits on the slot the user picked for the app to change `selectedIndex`. */
+private const val SelectionTimeoutMillis = 500L
+
+/** Lets the library's own tests find the selection pill. */
+internal const val PillTestTag = "LiquidGlassPill"
 
 /** What a tab needs to find its own slot and tell accessibility services whether it is the selected one. */
 internal data class GlassTabSlots(val count: Int, val selectedIndex: Int)
@@ -150,8 +161,10 @@ private class ShrunkBackdrop(
  *
  * Put [LiquidGlassTab]s (and any non-selectable slots) in [content]; each slot must take `Modifier.weight(1f)`.
  *
- * @param selectedIndex index of the selected slot.
- * @param onTabSelected called when the user selects a slot.
+ * @param selectedIndex index of the selected slot. The pill follows it whenever it changes.
+ * @param onTabSelected called when the user selects another slot; update [selectedIndex] in response. If it has not
+ *   changed to that slot about half a second later, the pill goes back. Not called when the app changes
+ *   [selectedIndex] itself.
  * @param tabsCount number of slots in [content], including non-selectable ones.
  * @param backdrop the content to refract; defaults to the one provided by [LiquidGlassScaffold].
  * @param darkTheme picks the default [style]; pass your app's theme, not necessarily the system's.
@@ -194,25 +207,25 @@ fun LiquidGlassTabBar(
 
     val tabsBackdrop = rememberLayerBackdrop()
     val animationScope = rememberCoroutineScope()
+    // Where the pill rests. The app's selectedIndex is the truth; this runs ahead of it only between the end of a
+    // gesture and the app's answer (see select below).
     var currentIndex by remember { mutableIntStateOf(selectedTabIndex()) }
+    // Non-null while the app has not answered the last selection yet.
+    var pendingSelection by remember { mutableStateOf<Job?>(null) }
 
     // Rubber-band overshoot (px) of the whole panel when the finger goes past either end.
     val offsetAnimation = remember { Animatable(0f) }
 
-    val dampedDragAnimation = remember(animationScope, motion, lensStyle.liftScaleX, lensStyle.liftScaleY) {
+    val dampedDragAnimation = remember(animationScope, motion, lensStyle.liftScaleX, lensStyle.liftScaleY, tabsCount) {
         DampedDragAnimation(
             animationScope = animationScope,
             motion = motion,
-            initialValue = selectedTabIndex().toFloat(),
+            initialValue = currentIndex.toFloat().fastCoerceIn(0f, (tabsCount - 1).toFloat()),
             valueRange = 0f..(tabsCount - 1).toFloat(),
             visibilityThreshold = 0.001f,
             initialScale = 1f,
             pressedScaleX = lensStyle.liftScaleX,
-            pressedScaleY = lensStyle.liftScaleY,
-            // Gestures are handled by scrubModifier below.
-            onDragStarted = {},
-            onDragStopped = {},
-            onDrag = { _, _ -> }
+            pressedScaleY = lensStyle.liftScaleY
         )
     }
     val lensTabsBackdrop = remember(tabsBackdrop, dampedDragAnimation, lensStyle.contentScale) {
@@ -226,11 +239,27 @@ fun LiquidGlassTabBar(
     }
     LaunchedEffect(dampedDragAnimation) {
         snapshotFlow { currentIndex }
-            .drop(1)
-            .collectLatest { index ->
-                dampedDragAnimation.animateToValue(index.toFloat())
-                currentOnTabSelected(index)
+            .withIndex()
+            .collectLatest { (emission, index) ->
+                // Nothing to do on start, unless the index moved on while this animation was being set up.
+                if (emission > 0 || dampedDragAnimation.targetValue != index.toFloat()) {
+                    dampedDragAnimation.animateToValue(index.toFloat())
+                }
             }
+    }
+
+    // The user picked a slot. The pill goes there at once; if the app does not take the selection over, it returns.
+    fun select(index: Int) {
+        currentIndex = index
+        pendingSelection?.cancel()
+        pendingSelection = animationScope.launch {
+            currentOnTabSelected(index)
+            val accepted = withTimeoutOrNull(SelectionTimeoutMillis) {
+                snapshotFlow { selectedTabIndex() }.first { it == index }
+            }
+            if (accepted == null && currentIndex == index) currentIndex = selectedTabIndex()
+            pendingSelection = null
+        }
     }
 
     fun nearestSelectable(from: Int, preferredDirection: Int): Int {
@@ -262,6 +291,11 @@ fun LiquidGlassTabBar(
 
             val startSlot = rawValueAt(down.position.x).fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
             if (!currentIsSelectable(startSlot)) return@awaitEachGesture
+
+            // An unanswered selection must not pull the pill away from under the finger.
+            val interrupted = pendingSelection != null
+            pendingSelection?.cancel()
+            pendingSelection = null
 
             var position = dampedDragAnimation.value
             fun follow(x: Float) {
@@ -301,8 +335,8 @@ fun LiquidGlassTabBar(
             } finally {
                 val rounded = position.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                 val target = nearestSelectable(rounded, if (position >= rounded) 1 else -1)
-                val reselected = lifted && !dragging && target == currentIndex
-                currentIndex = target
+                val changed = target != selectedTabIndex() || interrupted
+                if (changed) select(target) else currentIndex = target
                 dampedDragAnimation.animateToValue(target.toFloat())
                 dampedDragAnimation.release()
                 animationScope.launch {
@@ -311,7 +345,7 @@ fun LiquidGlassTabBar(
                         spring(motion.rubberBand.dampingRatio, motion.rubberBand.stiffness, 0.5f)
                     )
                 }
-                if (reselected) currentOnTabReselected(target)
+                if (!changed && lifted && !dragging) currentOnTabReselected(target)
             }
         }
     }
@@ -348,7 +382,7 @@ fun LiquidGlassTabBar(
                 (1f - (velocity * motion.jellyStretchY).fastCoerceIn(-motion.jellyLimit, motion.jellyLimit))
         }
 
-        val panelOffset by remember(density, m.maxRubberBand) {
+        val panelOffset by remember(density, m.maxRubberBand, constraints.maxWidth) {
             derivedStateOf {
                 val fraction = (offsetAnimation.value / constraints.maxWidth).fastCoerceIn(-1f, 1f)
                 with(density) {
@@ -357,16 +391,13 @@ fun LiquidGlassTabBar(
             }
         }
 
+        // Read through a State: the highlight outlives a change of the bar's width or of the number of slots.
+        val pillCenter by rememberUpdatedState { pillLeft(dampedDragAnimation.value) + pillWidth / 2f + panelOffset }
         val interactiveHighlight = remember(animationScope, colors.pressGlow) {
             InteractiveHighlight(
                 animationScope = animationScope,
                 strength = colors.pressGlow,
-                position = { size, _ ->
-                    Offset(
-                        pillLeft(dampedDragAnimation.value) + pillWidth / 2f + panelOffset,
-                        size.height / 2f
-                    )
-                }
+                position = { size, _ -> Offset(pillCenter(), size.height / 2f) }
             )
         }
 
@@ -538,6 +569,7 @@ fun LiquidGlassTabBar(
                 )
                 .height(m.pillHeight)
                 .width(with(density) { pillWidth.toDp() })
+                .testTag(PillTestTag)
         )
     }
 }
