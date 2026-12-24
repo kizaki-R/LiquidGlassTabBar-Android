@@ -26,6 +26,7 @@ data class LiquidGlassStyle(
     val colors: LiquidGlassColors,
     val motion: LiquidGlassMotion = LiquidGlassMotion(),
     val edge: LiquidGlassEdge = LiquidGlassEdge(),
+    val legibility: LiquidGlassLegibility = LiquidGlassLegibility(),
 )
 
 /** Size and layout of the bar and the selection pill. */
@@ -76,8 +77,8 @@ data class LiquidGlassLens(
     /** Width of the refracting band along the lens edge (measured inward from the edge). */
     val rimWidth: Dp = 10.dp,
     /**
-     * How far inward the outermost rim pixel samples. Keep it well below ~8 dp: deeper than that it samples the
-     * bar's own panel instead of the content behind it, and the light along the rim looks "fixed".
+     * How far inward the outermost rim pixel samples. On the tab bar, keep it well below ~8 dp: deeper than that it
+     * samples the bar's own panel instead of the content behind it, and the light along the rim looks "fixed".
      */
     val rimRefraction: Dp = 6.dp,
     /** Width of the color-fringe band along the lens edge (fades out over its inner 40%). */
@@ -140,7 +141,10 @@ data class LiquidGlassMotion(
     val jellyLimit: Float = 0.2f,
 )
 
-/** Lines along the edge of the bar and of the lifted lens. Both are off by default; [LiquidGlassDefaults.clearStyle] uses them. */
+/**
+ * Lines along the edge of the bar and of the lifted lens. Both are off in `LiquidGlassEdge()`;
+ * [LiquidGlassDefaults.clearStyle], [LiquidGlassDefaults.sliderStyle] and [LiquidGlassDefaults.switchStyle] turn them on.
+ */
 @Immutable
 data class LiquidGlassEdge(
     /** Width of the dark line just outside the glass. */
@@ -158,11 +162,13 @@ data class LiquidGlassEdge(
 /** Ready-made styles. */
 object LiquidGlassDefaults {
 
-    /** Colors for a light or a dark app theme. */
+    /**
+     * Colors for a light or a dark app theme. Below API 31 nothing can be blurred, so the panel is nearly opaque there.
+     */
     fun colors(darkTheme: Boolean): LiquidGlassColors =
         if (darkTheme) {
             LiquidGlassColors(
-                panelColor = Color(0xFF0C0C0E).copy(alpha = 0.9f),
+                panelColor = Color(0xFF0C0C0E).copy(alpha = glassAlpha(0.9f)),
                 restingPillColor = Color.White.copy(alpha = 0.1f),
                 lensSeenBlur = 16.dp,
                 lensSeenSurfaceAlpha = 1f,
@@ -170,7 +176,7 @@ object LiquidGlassDefaults {
             )
         } else {
             LiquidGlassColors(
-                panelColor = Color(0xFFFAFAFA).copy(alpha = 0.8f),
+                panelColor = Color(0xFFFAFAFA).copy(alpha = glassAlpha(0.8f)),
                 restingPillColor = Color.Black.copy(alpha = 0.08f),
                 lensSeenBlur = 6.dp,
                 lensSeenSurfaceAlpha = 0.68f,
@@ -183,20 +189,21 @@ object LiquidGlassDefaults {
 
     /**
      * A more see-through bar with a dark outline and a light band along its edge. More of the content shows through,
-     * so check that your icons stay readable over your own screens.
+     * so check that your icons stay readable over your own screens. Below API 31 nothing can be blurred, and the panel is
+     * as opaque as that of the default style.
      */
     fun clearStyle(darkTheme: Boolean): LiquidGlassStyle =
         LiquidGlassStyle(
             panel = LiquidGlassPanel(blur = 10.dp, saturation = 1.5f),
             colors = if (darkTheme) {
                 colors(true).copy(
-                    panelColor = Color(0xFF121214).copy(alpha = 0.76f),
+                    panelColor = Color(0xFF121214).copy(alpha = glassAlpha(0.76f)),
                     restingPillColor = Color.White.copy(alpha = 0.07f),
                     lensSeenBlur = 6.dp,
                 )
             } else {
                 colors(false).copy(
-                    panelColor = Color(0xFFFAFAFA).copy(alpha = 0.5f),
+                    panelColor = Color(0xFFFAFAFA).copy(alpha = glassAlpha(0.5f)),
                     lensSeenBlur = 4.dp,
                 )
             },

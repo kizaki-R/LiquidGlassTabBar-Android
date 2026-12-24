@@ -8,7 +8,9 @@ import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.util.fastCoerceIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -16,9 +18,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * Drives the selection pill: position (spring-follows the finger), press
- * progress (0 = resting, 1 = lifted glass), squash/stretch scale, and a
- * smoothed velocity used to deform the pill while it moves.
+ * Drives the moving part of a control (the tab bar's pill, a segment, a switch or slider thumb): position
+ * (spring-follows the finger), press progress (0 = resting, 1 = lifted glass), squash / stretch scale, and a
+ * smoothed velocity used to deform it while it moves.
  */
 internal class DampedDragAnimation(
     private val animationScope: CoroutineScope,
@@ -29,6 +31,11 @@ internal class DampedDragAnimation(
     val initialScale: Float,
     val pressedScaleX: Float,
     val pressedScaleY: Float,
+    // How much of the value counts as one unit of distance when the speed is measured. The jelly stretch is tuned for
+    // the tab bar, about 300 dp from end to end; a control with less travel has to pass a larger number (a switch
+    // whose thumb moves 20 dp over 0..1 passes 15), or every small drag would stretch it to the limit.
+    // Settable for a control that only knows its travel once it is laid out.
+    var velocityUnit: Float = valueRange.endInclusive - valueRange.start,
 ) {
 
     private fun SpringConfig.toSpec(threshold: Float) = spring<Float>(dampingRatio, stiffness, threshold)
@@ -61,6 +68,10 @@ internal class DampedDragAnimation(
 
     private val mutatorMutex = MutatorMutex()
 
+    // The release that is still waiting for the thumb to arrive. A new press must stop it, or it would take the glass
+    // away from under the finger.
+    private var releaseJob: Job? = null
+
     private val velocityTracker = VelocityTracker()
 
     // Bumped when the pill is released/settles. A velocity animation queued before that (updateVelocity runs
@@ -81,8 +92,17 @@ internal class DampedDragAnimation(
     val scaleY: Float get() = scaleYAnimation.value
     val velocity: Float get() = velocityAnimation.value
 
+    // Lifted size, squashed / stretched by horizontal velocity (jelly). Velocity only deforms the thumb while it is
+    // pressed, so a stale velocity can never leave it stretched.
+    private val jelly get() = velocity * pressProgress / 10f
+    val stretchedScaleX: Float
+        get() = scaleX / (1f - (jelly * motion.jellyStretchX).fastCoerceIn(-motion.jellyLimit, motion.jellyLimit))
+    val stretchedScaleY: Float
+        get() = scaleY * (1f - (jelly * motion.jellyStretchY).fastCoerceIn(-motion.jellyLimit, motion.jellyLimit))
+
     fun press() {
         velocityTracker.resetTracking()
+        releaseJob?.cancel()
         animationScope.launch {
             launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
             launch { scaleXAnimation.animateTo(pressedScaleX, scaleXAnimationSpec) }
@@ -91,7 +111,8 @@ internal class DampedDragAnimation(
     }
 
     fun release() {
-        animationScope.launch {
+        releaseJob?.cancel()
+        releaseJob = animationScope.launch {
             awaitFrame()
             if (value != targetValue) {
                 // Keep the glass lifted until the pill has almost arrived.
@@ -142,7 +163,7 @@ internal class DampedDragAnimation(
             Offset(value, 0f)
         )
         val targetVelocity =
-            velocityTracker.calculateVelocity().x / (valueRange.endInclusive - valueRange.start)
+            if (velocityUnit > 0f) velocityTracker.calculateVelocity().x / velocityUnit else 0f
         val generation = velocityGeneration
         animationScope.launch {
             if (generation == velocityGeneration) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,7 @@ class TabBarStateTest {
 
     private var selected by mutableIntStateOf(0)
     private var count by mutableIntStateOf(3)
+    private var style by mutableStateOf(LiquidGlassDefaults.style(darkTheme = false))
     private val selections = mutableListOf<Int>()
     private val reselections = mutableListOf<Int>()
 
@@ -61,6 +63,7 @@ class TabBarStateTest {
                         onTabSelected = { selections += it; onSelected(it) },
                         tabsCount = count,
                         darkTheme = false,
+                        style = style,
                         isSelectable = isSelectable,
                         onTabReselected = { reselections += it },
                         modifier = Modifier.align(Alignment.BottomCenter).width(316.dp).testTag("bar"),
@@ -121,6 +124,54 @@ class TabBarStateTest {
         drag(0, 2)
         assertEquals(2, pillSlot())
         assertEquals(listOf(2), selections)
+    }
+
+    /** The first tap's release waits for the pill to arrive. It must not take the glass away from a finger that is down again. */
+    @Test
+    fun pressDuringTheGlideKeepsTheGlass() {
+        show()
+        fun pillWidth() = rule.onNodeWithTag(PillTestTag).fetchSemanticsNode().boundsInRoot.width
+        // In small steps: the release also waits for a frame of the view system, which only comes while idle.
+        fun pass(millis: Int) = repeat(millis / 50) {
+            rule.mainClock.advanceTimeBy(50)
+            rule.waitForIdle()
+        }
+        val resting = pillWidth()
+        val first = slotCenter(2)
+        val second = slotCenter(1)
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("bar").performTouchInput { down(first); up() }
+        pass(100)
+        rule.onNodeWithTag("bar").performTouchInput { down(second) }
+        pass(1500)
+        assertEquals(resting * 1.42f, pillWidth(), resting * 0.05f)
+        rule.onNodeWithTag("bar").performTouchInput { up() }
+        pass(1500)
+        assertEquals(resting, pillWidth(), resting * 0.02f)
+    }
+
+    /** The finger has to move the pill that is on screen, not the one from before the change. */
+    @Test
+    fun aLiftChangedAtRuntimeIsTheOneAFingerGets() {
+        show()
+        fun pillWidth() = rule.onNodeWithTag(PillTestTag).fetchSemanticsNode().boundsInRoot.width
+        // The gesture only starts with the first touch, so there has to be one before the change.
+        tap(1)
+        tap(0)
+        rule.mainClock.advanceTimeBy(2000)
+        rule.waitForIdle()
+        val resting = pillWidth()
+        style = style.copy(lens = style.lens.copy(liftScaleX = 1.2f))
+        rule.waitForIdle()
+        val at = slotCenter(0)
+        rule.onNodeWithTag("bar").performTouchInput { down(at) }
+        rule.mainClock.advanceTimeBy(2000)
+        rule.waitForIdle()
+        assertEquals(resting * 1.2f, pillWidth(), resting * 0.03f)
+        rule.onNodeWithTag("bar").performTouchInput { up() }
+        rule.waitForIdle()
+        drag(0, 2)
+        assertEquals(2, pillSlot())
     }
 
     @Test

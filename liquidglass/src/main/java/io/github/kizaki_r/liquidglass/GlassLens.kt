@@ -65,6 +65,12 @@ half4 main(float2 coord) {
     float dispersionIntensity = band * ((centeredCoord.x * centeredCoord.y) / (halfSize.x * halfSize.y));
     float2 dispersedCoord = grad * (dispersionAmount * dispersionIntensity);
 
+    // No split here (fringe set to 0, outside its band, or on a center line): the seven samples below would all read
+    // this same point, with weights that add up to 1.
+    if (dispersedCoord.x == 0.0 && dispersedCoord.y == 0.0) {
+        return content.eval(refractedCoord);
+    }
+
     half4 color = half4(0.0);
 
     half4 red = content.eval(refractedCoord + dispersedCoord);
@@ -99,6 +105,9 @@ half4 main(float2 coord) {
     color.b += purple.b / 3.0;
     color.a += purple.a / 7.0;
 
+    // Where the content ends (the border of a control's own track) the samples differ in alpha as well, and a color
+    // channel must not exceed the alpha.
+    color.a = max(color.a, max(color.r, max(color.g, color.b)));
     return color;
 }"""
 

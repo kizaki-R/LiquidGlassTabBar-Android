@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,7 +34,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -44,6 +47,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,18 +64,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kizaki_r.liquidglass.LiquidGlassButton
 import io.github.kizaki_r.liquidglass.LiquidGlassDefaults
+import io.github.kizaki_r.liquidglass.LiquidGlassIconButton
+import io.github.kizaki_r.liquidglass.LiquidGlassLegibility
 import io.github.kizaki_r.liquidglass.LiquidGlassScaffold
+import io.github.kizaki_r.liquidglass.LiquidGlassSegmentedControl
+import io.github.kizaki_r.liquidglass.LiquidGlassSlider
+import io.github.kizaki_r.liquidglass.LiquidGlassSwitch
 import io.github.kizaki_r.liquidglass.LiquidGlassTab
 import io.github.kizaki_r.liquidglass.LiquidGlassTabBar
+import io.github.kizaki_r.liquidglass.adaptedTo
+import io.github.kizaki_r.liquidglass.rememberLiquidGlassSystemSettings
+import io.github.kizaki_r.liquidglass.sliderStyle
+import io.github.kizaki_r.liquidglass.switchStyle
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 private class Tab(val label: String, val icon: ImageVector)
 
 /** The null slot holds the "+" button: the pill skips it. */
 private val tabs = listOf(
     Tab("Home", Icons.Rounded.Home),
-    Tab("Search", Icons.Rounded.Search),
+    Tab("Controls", Icons.Rounded.Settings),
     null,
     Tab("Saved", Icons.Rounded.Favorite),
     Tab("Profile", Icons.Rounded.Person),
@@ -96,20 +111,35 @@ class MainActivity : ComponentActivity() {
 private fun SampleScreen(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var clear by rememberSaveable { mutableStateOf(false) }
+    var readable by rememberSaveable { mutableStateOf(false) }
+    var blur by rememberSaveable { mutableFloatStateOf(1f) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val background = MaterialTheme.colorScheme.background
     val tint = MaterialTheme.colorScheme.onBackground
 
+    val base = if (clear) LiquidGlassDefaults.clearStyle(dark) else LiquidGlassDefaults.style(dark)
+    val style = base.copy(
+        panel = base.panel.copy(blur = base.panel.blur * blur),
+        legibility = LiquidGlassLegibility(minContrast = if (readable) 4.5f else 1f),
+    ).adaptedTo(rememberLiquidGlassSystemSettings())
+
     LiquidGlassScaffold(
         modifier = Modifier.fillMaxSize(),
         bar = {
+            // Anything in this slot floats over the page and can be glass.
+            LiquidGlassIconButton(
+                onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                darkTheme = dark,
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 16.dp, end = 16.dp),
+            ) { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "To the top", tint = tint) }
+
             LiquidGlassTabBar(
                 selectedIndex = selected,
                 onTabSelected = { selected = it },
                 tabsCount = tabs.size,
                 darkTheme = dark,
-                style = if (clear) LiquidGlassDefaults.clearStyle(dark) else LiquidGlassDefaults.style(dark),
+                style = style,
                 accentColor = MaterialTheme.colorScheme.primary,
                 isSelectable = { tabs[it] != null },
                 onTabReselected = { scope.launch { listState.animateScrollToItem(0) } },
@@ -132,16 +162,141 @@ private fun SampleScreen(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
         },
     ) {
         // Whatever is drawn in here is what the glass bends, so the background belongs inside too.
-        Page(
-            title = tabs[selected]?.label.orEmpty(),
-            state = listState,
-            modifier = Modifier.fillMaxSize().background(background),
-        ) {
-            FilterChip(selected = clear, onClick = { clear = !clear }, label = { Text("Clear glass") })
-            FilterChip(selected = dark, onClick = { onDarkChange(!dark) }, label = { Text("Dark theme") })
+        val page = Modifier.fillMaxSize().background(background)
+        if (tabs[selected]?.label == "Controls") {
+            ControlsPage(
+                state = listState,
+                modifier = page,
+                dark = dark,
+                onDarkChange = onDarkChange,
+                clear = clear,
+                onClearChange = { clear = it },
+                readable = readable,
+                onReadableChange = { readable = it },
+                blur = blur,
+                onBlurChange = { blur = it },
+            )
+        } else {
+            Page(title = tabs[selected]?.label.orEmpty(), state = listState, modifier = page) {
+                FilterChip(selected = clear, onClick = { clear = !clear }, label = { Text("Clear glass") })
+                FilterChip(selected = dark, onClick = { onDarkChange(!dark) }, label = { Text("Dark theme") })
+            }
         }
     }
 }
+
+/** The controls that live inside a page. They need no scaffold: each one bends a copy of its own track. */
+@Composable
+private fun ControlsPage(
+    state: LazyListState,
+    modifier: Modifier,
+    dark: Boolean,
+    onDarkChange: (Boolean) -> Unit,
+    clear: Boolean,
+    onClearChange: (Boolean) -> Unit,
+    readable: Boolean,
+    onReadableChange: (Boolean) -> Unit,
+    blur: Float,
+    onBlurChange: (Float) -> Unit,
+) {
+    val context = LocalContext.current
+    var view by rememberSaveable { mutableIntStateOf(0) }
+    var volume by rememberSaveable { mutableFloatStateOf(3f) }
+    var balance by rememberSaveable { mutableFloatStateOf(0.25f) }
+
+    // Your own accent color; without it both are blue.
+    val accent = MaterialTheme.colorScheme.primary
+    val switch = LiquidGlassDefaults.switchStyle(dark, accentColor = accent)
+    val slider = LiquidGlassDefaults.sliderStyle(dark, accentColor = accent)
+
+    LazyColumn(
+        modifier,
+        state = state,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item { Title("Controls") }
+        item {
+            LiquidGlassSegmentedControl(
+                selectedIndex = if (dark) 1 else 0,
+                onSelectedIndexChange = { onDarkChange(it == 1) },
+                labels = listOf("Light", "Dark"),
+                modifier = Modifier.fillMaxWidth(),
+                darkTheme = dark,
+            )
+        }
+        item {
+            Card {
+                Setting("Clear glass") { LiquidGlassSwitch(clear, onClearChange, darkTheme = dark, style = switch) }
+                Setting("Keep labels readable") { LiquidGlassSwitch(readable, onReadableChange, darkTheme = dark, style = switch) }
+                Setting("Not available") { LiquidGlassSwitch(true, {}, enabled = false, darkTheme = dark, style = switch) }
+            }
+        }
+        item {
+            Card {
+                Caption("Blur of the bar, ${(blur * 100).roundToInt()}%")
+                LiquidGlassSlider(blur, onBlurChange, valueRange = 0f..2f, darkTheme = dark, style = slider)
+                Caption("Volume, ${volume.roundToInt()} of 5")
+                LiquidGlassSlider(volume, { volume = it }, valueRange = 0f..5f, steps = 4, darkTheme = dark, style = slider)
+                Caption("Balance")
+                LiquidGlassSlider(balance, { balance = it }, valueRange = -1f..1f, neutralValue = 0f, darkTheme = dark, style = slider)
+            }
+        }
+        item {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(posters[2].second))
+                    .padding(16.dp)
+            ) {
+                LiquidGlassSegmentedControl(
+                    selectedIndex = view,
+                    onSelectedIndexChange = { view = it },
+                    labels = listOf("Photos", "Albums", "Shared"),
+                    modifier = Modifier.fillMaxWidth(),
+                    darkTheme = dark,
+                )
+            }
+        }
+        item {
+            // Without a backdrop, i.e. inside a page, a button is a flat fill.
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val show = { text: String -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
+                LiquidGlassButton({ show("Save") }, darkTheme = dark, tint = MaterialTheme.colorScheme.primary) {
+                    Text("Save", color = MaterialTheme.colorScheme.onPrimary)
+                }
+                LiquidGlassButton({ show("Cancel") }, darkTheme = dark) {
+                    Text("Cancel", color = MaterialTheme.colorScheme.onBackground)
+                }
+            }
+        }
+        items(6) { index -> Poster(index) }
+    }
+}
+
+@Composable
+private fun Card(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(24.dp))
+        .background(MaterialTheme.colorScheme.surfaceContainer)
+        .padding(horizontal = 16.dp, vertical = 10.dp),
+    content = content,
+)
+
+@Composable
+private fun Setting(label: String, control: @Composable () -> Unit) = Row(
+    Modifier.fillMaxWidth().height(56.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+    control()
+}
+
+@Composable
+private fun Caption(text: String) =
+    Text(text, Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
 
 /** A slot that is not a tab: any composable with weight(1f), handling its own clicks. */
 @Composable
@@ -180,30 +335,34 @@ private fun Page(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Text(
-                title,
-                Modifier.statusBarsPadding().padding(top = 20.dp),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        item { Title(title) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = switches) }
-        items(15) { index ->
-            val (name, colors) = posters[index % posters.size]
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(190.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(colors))
-                    .padding(20.dp),
-                contentAlignment = Alignment.BottomStart,
-            ) {
-                Text("$name ${index + 1}", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-            }
-        }
+        items(15) { index -> Poster(index) }
+    }
+}
+
+@Composable
+private fun Title(text: String) = Text(
+    text,
+    Modifier.statusBarsPadding().padding(top = 20.dp),
+    color = MaterialTheme.colorScheme.onBackground,
+    fontSize = 34.sp,
+    fontWeight = FontWeight.Bold,
+)
+
+@Composable
+private fun Poster(index: Int) {
+    val (name, colors) = posters[index % posters.size]
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(190.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(colors))
+            .padding(20.dp),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        Text("$name ${index + 1}", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
     }
 }
 

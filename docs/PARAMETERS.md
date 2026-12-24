@@ -4,6 +4,8 @@ Language: English · [繁體中文](PARAMETERS.zh-TW.md) · [简体中文](PARAM
 
 Everything you can adjust in `LiquidGlassTabBar`, generated from the source code.
 
+The other components are in [CONTROLS.md](CONTROLS.md). [System settings](#system-settings) are at the end of this page.
+
 ## How big the lens is
 
 The lens has no width or height of its own. It is the resting pill, scaled up. The last column is a bar 344 dp wide with 5 slots and the default style.
@@ -30,7 +32,7 @@ To get a lens of a certain size, divide it by the pill's size. In this example a
 | `modifier` | `Modifier` | Position and width of the bar. The bar fills the width it is given, so horizontal padding here makes it narrower. |
 | `backdrop` | from `LiquidGlassScaffold` | The content the glass bends. Pass it only if you do not use the scaffold. |
 | `darkTheme` | `isSystemInDarkTheme()` | Picks the default `style` and `accentColor`. Pass your app's own theme. |
-| `style` | `LiquidGlassDefaults.style(darkTheme)` | Every value in the six groups below. |
+| `style` | `LiquidGlassDefaults.style(darkTheme)` | Every value in the seven groups below. |
 | `accentColor` | black in light, white in dark | Color of the icons and labels seen inside the lens. |
 | `isSelectable` | every slot | Return `false` for a slot the pill should skip. |
 | `onTabReselected` | does nothing | Called when the tab that is already selected is tapped. |
@@ -49,11 +51,12 @@ To get a lens of a certain size, divide it by the pill's size. In this example a
 |---|---|---|
 | `modifier` | `Modifier` | Applied to the whole screen. |
 | `bar` | required | Where the tab bar goes. It is a `BoxScope`, so `Modifier.align` works. |
+| `backgroundColor` | `Color.Unspecified` | The color behind `content`, where `content` does not draw one itself. It is only used for what the glass shows, not drawn on the screen. `Color.Unspecified` = the theme's window background, if that is a plain color and is not a light one while the system is in dark mode. |
 | `content` | required | Your screen. It has to extend under the bar. |
 
 ## `LiquidGlassStyle`
 
-The six groups below make up `LiquidGlassStyle`, 45 fields in all. Lengths are dp on screen at full press.
+The seven groups below make up `LiquidGlassStyle`, 47 fields in all. Lengths are dp on screen at full press.
 
 ### Metrics (`metrics`)
 
@@ -92,7 +95,7 @@ The lifted lens: the selection pill while it is pressed.
 | `contentScale` | `0.92f` | Size of the bar's panel as seen inside the lens, relative to the bar outside it (shrunk about the lens center). |
 | `tabLiftScale` | `1.25f` | Size of the tab icons / labels as seen inside the lens, relative to outside. What you actually see is this times `contentScale` (about 1.15x with the defaults). |
 | `rimWidth` | `10.dp` | Width of the refracting band along the lens edge (measured inward from the edge). |
-| `rimRefraction` | `6.dp` | How far inward the outermost rim pixel samples. Keep it well below ~8 dp: deeper than that it samples the bar's own panel instead of the content behind it, and the light along the rim looks "fixed". |
+| `rimRefraction` | `6.dp` | How far inward the outermost rim pixel samples. On the tab bar, keep it well below ~8 dp: deeper than that it samples the bar's own panel instead of the content behind it, and the light along the rim looks "fixed". |
 | `dispersionWidth` | `10.dp` | Width of the color-fringe band along the lens edge (fades out over its inner 40%). |
 | `dispersion` | `4.5.dp` | Largest red-to-blue split of the color fringe, strongest toward the ends. 0 = no color fringe. |
 | `innerShadowRadius` | `9.dp` | Blur radius of the inner shadow along the lens edge. |
@@ -110,6 +113,8 @@ Colors and the theme-dependent opacity of the glass. The defaults differ for lig
 | `lensSeenBlur` | `6.dp` | `16.dp` | Blur of the bar as seen inside the lens; lower than the panel blur shows more of the content behind. |
 | `lensSeenSurfaceAlpha` | `0.68f` | `1f` | Multiplier on the panel's opacity as seen inside the lens; lower = the lens is more see-through. |
 | `pressGlow` | `1f` | `0f` | Strength of the soft white glow that follows the finger while pressed (0 = off, 1 = full). |
+
+In the default colors (here and in `clearStyle`), `panelColor` gets 0.95 opacity below API 31, where nothing can be blurred. A color you set yourself does not get this.
 
 ### Motion (`motion`)
 
@@ -142,6 +147,15 @@ Lines along the edge of the bar and of the lifted lens. Both are off by default;
 | `lightWidth` | `1.dp` | Width of the light band just inside the top and bottom edges. |
 | `lightAlpha` | `0f` | Opacity of that light band; it fades out toward the left and right ends (0 = off). |
 
+### Legibility (`legibility`)
+
+A minimum contrast between the tab labels and the glass behind them. Off by default. From Android 13 it is applied pixel by pixel after the blur; below that the panel is made more opaque.
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `minContrast` | `1f` | Lowest contrast (WCAG ratio, 1 to 21) between `labelColor` and the glass behind it. 1 = off; 4.5 is level AA. |
+| `labelColor` | `Color.Unspecified` | The color your tab labels are drawn in. Unspecified = black in a light theme, white in a dark one. The selected tab is drawn in the bar's `accentColor`, which is not looked at: if that is the weaker of the two, give it here. A color that cannot reach `minContrast` on any glass gets plain white or black behind it. |
+
 ## What `clearStyle` changes
 
 `LiquidGlassDefaults.clearStyle(darkTheme)` differs from the default style in these fields only.
@@ -159,3 +173,32 @@ Lines along the edge of the bar and of the lifted lens. Both are off by default;
 ## What cannot be changed
 
 There is no field for these: the capsule shape of the bar and the lens, the soft drop shadow and the thin highlight around both, the faint color fringe on the bar's own rim, the 1 dp gap between items in a tab, and the equal width of the slots.
+
+## System settings
+
+What the system's accessibility settings ask of glass. Android has no public "reduce transparency" setting; if your app has its own, set `contrast` to 1.
+
+Nothing changes until you pass the settings to `adaptedTo`.
+
+```kotlin
+style = LiquidGlassDefaults.style(darkTheme).adaptedTo(rememberLiquidGlassSystemSettings())
+```
+
+### `LiquidGlassSystemSettings`
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `contrast` | `0f` | How much more contrast was asked for, 0 to 1: color contrast (Android 14+), high contrast text (Android 16+). |
+| `removeAnimations` | `false` | Animations are turned off. |
+
+### `rememberLiquidGlassSystemSettings()`
+
+The `LiquidGlassSystemSettings` of this device, updated when they change.
+
+### `LiquidGlassStyle.adaptedTo`
+
+This style adjusted to `settings`, and unchanged when they ask for nothing: more contrast makes the glass more opaque, the resting pill stronger and the edge stronger; without animations there is no jelly stretch and no rubber band. This is for the tab bar; the styles of the other controls have no such function yet.
+
+| Parameter | Type | Default | What it does |
+|---|---|---|---|
+| `settings` | `LiquidGlassSystemSettings` | required | What to adjust to, usually `rememberLiquidGlassSystemSettings()`. |

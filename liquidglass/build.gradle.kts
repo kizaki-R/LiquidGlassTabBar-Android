@@ -25,6 +25,11 @@ android {
     testOptions {
         // Robolectric needs the merged resources and manifest.
         unitTests.isIncludeAndroidResources = true
+        // The image tests: -Pgoldens=record writes src/test/goldens anew.
+        unitTests.all {
+            it.systemProperty("goldens", providers.gradleProperty("goldens").getOrElse("check"))
+            it.inputs.files(fileTree("src/test/goldens")).withPathSensitivity(PathSensitivity.RELATIVE)
+        }
     }
 
     publishing {

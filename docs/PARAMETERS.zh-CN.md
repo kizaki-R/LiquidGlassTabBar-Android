@@ -4,6 +4,8 @@
 
 `LiquidGlassTabBar` 所有可以调整的东西，由代码自动生成。
 
+其他组件在 [CONTROLS.zh-CN.md](CONTROLS.zh-CN.md)。[系统设置](#系统设置)在本页最后。
+
 ## 透镜有多大
 
 透镜没有自己的宽高字段，它是静止胶囊放大后的样子。最后一栏以宽 344 dp、5 格的底栏和默认样式为例。
@@ -30,7 +32,7 @@
 | `modifier` | `Modifier` | 底栏的位置和宽度。底栏会填满拿到的宽度，在这里加水平 padding 就会变窄。 |
 | `backdrop` | 由 `LiquidGlassScaffold` 提供 | 玻璃要弯折的内容。不用 Scaffold 时才需要自己传。 |
 | `darkTheme` | `isSystemInDarkTheme()` | 决定 `style` 和 `accentColor` 的默认值。请传应用自己的主题。 |
-| `style` | `LiquidGlassDefaults.style(darkTheme)` | 下面六组的所有数值。 |
+| `style` | `LiquidGlassDefaults.style(darkTheme)` | 下面七组的所有数值。 |
 | `accentColor` | 浅色为黑，深色为白 | 透镜里看到的图标和文字的颜色。 |
 | `isSelectable` | 每一格都可以 | 胶囊要跳过的格子，返回 `false`。 |
 | `onTabReselected` | 不做事 | 点到已经选中的标签时调用。 |
@@ -49,11 +51,12 @@
 |---|---|---|
 | `modifier` | `Modifier` | 应用在整个画面上。 |
 | `bar` | 必填 | 放底栏的地方。这里是 `BoxScope`，可以用 `Modifier.align`。 |
+| `backgroundColor` | `Color.Unspecified` | `content` 自己没画背景的地方，后面是什么颜色。只用于玻璃里看到的内容，不会画到屏幕上。`Color.Unspecified` = 主题的窗口背景（前提是它是纯色，而且系统为深色模式时它不是浅色）。 |
 | `content` | 必填 | 你的画面，要延伸到底栏后面。 |
 
 ## `LiquidGlassStyle`
 
-下面六组合起来就是 `LiquidGlassStyle`，共 45 个字段。长度单位是 dp，指按到底时在屏幕上的大小。
+下面七组合起来就是 `LiquidGlassStyle`，共 47 个字段。长度单位是 dp，指按到底时在屏幕上的大小。
 
 ### 尺寸与布局 (`metrics`)
 
@@ -111,6 +114,8 @@
 | `lensSeenSurfaceAlpha` | `0.68f` | `1f` | 透镜里看到的底栏面板的不透明度倍率；越小透镜越透。 |
 | `pressGlow` | `1f` | `0f` | 按住时跟着手指的白色柔光强度（0 = 关闭，1 = 全开）。 |
 
+API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一样）的 `panelColor` 不透明度改为 0.95。自己设置的颜色不套用这一点。
+
 ### 动画 (`motion`)
 
 动画的快慢和手感。每个弹簧都是 `SpringConfig(dampingRatio, stiffness)`：刚度越高越快，阻尼比小于 1 会过冲。
@@ -142,6 +147,15 @@
 | `lightWidth` | `1.dp` | 上下缘内侧亮带的宽度。 |
 | `lightAlpha` | `0f` | 亮带的不透明度，往左右两端淡出（0 = 关闭）。 |
 
+### 可读性 (`legibility`)
+
+标签文字和后方玻璃之间的最低对比度。默认关闭。Android 13 起在模糊之后逐像素应用；更旧的版本改为让底栏面板更不透明。
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `minContrast` | `1f` | `labelColor` 和后方玻璃之间的最低对比度（WCAG 比值，1 到 21）。1 = 关闭；4.5 是 AA 级。 |
+| `labelColor` | `Color.Unspecified` | 标签文字的颜色。Unspecified = 浅色主题为黑，深色主题为白。选中的标签用底栏的 `accentColor` 绘制，这里不会读它：如果它的对比更弱，就在这里填它。任何玻璃都达不到 `minContrast` 的颜色，后面会垫纯白或纯黑。 |
+
 ## `clearStyle` 改了哪些值
 
 `LiquidGlassDefaults.clearStyle(darkTheme)` 和默认样式只差这几个字段。
@@ -159,3 +173,32 @@
 ## 不能调整的部分
 
 这些没有对应的字段：底栏和透镜的胶囊外形、两者外围的柔和阴影和细高光、底栏自己边缘的淡淡彩边、标签内各项目之间 1 dp 的间距，以及每格等宽。
+
+## 系统设置
+
+系统的无障碍设置对玻璃的要求。Android 没有公开的“降低透明度”设置；如果你的应用自己有这个开关，把 `contrast` 设为 1。
+
+要把设置传给 `adaptedTo` 才会有变化。
+
+```kotlin
+style = LiquidGlassDefaults.style(darkTheme).adaptedTo(rememberLiquidGlassSystemSettings())
+```
+
+### `LiquidGlassSystemSettings`
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `contrast` | `0f` | 系统要求提高多少对比度，0 到 1：颜色对比度（Android 14 起）、高对比度文字（Android 16 起）。 |
+| `removeAnimations` | `false` | 系统已关闭动画。 |
+
+### `rememberLiquidGlassSystemSettings()`
+
+这台设备的 `LiquidGlassSystemSettings`，设置变化时随之更新。
+
+### `LiquidGlassStyle.adaptedTo`
+
+按 `settings` 调整后的这个样式；设置没有任何要求时保持原样：要求更高对比度时玻璃更不透明、静止胶囊更明显、边缘线更明显；动画关闭时没有果冻拉伸，也没有橡皮筋效果。这是给底栏用的；其他控件的样式目前没有这个函数。
+
+| 参数 | 类型 | 默认值 | 作用 |
+|---|---|---|---|
+| `settings` | `LiquidGlassSystemSettings` | 必填 | 要依据的设置，通常是 `rememberLiquidGlassSystemSettings()`。 |

@@ -44,12 +44,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -61,8 +58,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -78,8 +73,6 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -119,38 +112,6 @@ internal data class GlassTabSlots(
 
 internal val LocalGlassTabSlots =
     compositionLocalOf<GlassTabSlots?> { null }
-
-/**
- * Draws [inner] scaled by [contentScale] about the center of the node that draws it (the pill).
- * The pill's own layerBlock scale is also about its center and the backdrop library already draws backdrops with
- * the inverse of that transform, so both are plain scales about the same point and commute: on screen
- * the content shrinks about the lens center. Only wraps the tabs layer, so the page behind the bar is
- * not shrunk.
- */
-private class ShrunkBackdrop(
-    private val inner: Backdrop,
-    private val contentScale: () -> Float
-) : Backdrop {
-    override val isCoordinatesDependent: Boolean get() = inner.isCoordinatesDependent
-
-    override fun DrawScope.drawBackdrop(
-        density: Density,
-        coordinates: LayoutCoordinates?,
-        layerBlock: (GraphicsLayerScope.() -> Unit)?
-    ) {
-        val s = contentScale()
-        if (s == 1f || coordinates == null) {
-            with(inner) { drawBackdrop(density, coordinates, layerBlock) }
-            return
-        }
-        // Pill-local, unscaled layout size. Not this.size: DrawBackdropNode records into a layer
-        // padded by the effect padding and has already translated the canvas by that padding.
-        val pivot = Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
-        scale(s, s, pivot) {
-            with(inner) { drawBackdrop(density, coordinates, layerBlock) }
-        }
-    }
-}
 
 /**
  * Liquid glass bottom bar.
@@ -195,6 +156,9 @@ fun LiquidGlassTabBar(
     onTabReselected: (index: Int) -> Unit = {},
     content: @Composable RowScope.() -> Unit
 ) {
+    // A list of tabs that is still loading: there is no slot for the pill, and its range would be empty.
+    if (tabsCount < 1) return
+
     val currentSelectedIndex by rememberUpdatedState(selectedIndex)
     val selectedTabIndex: () -> Int = { currentSelectedIndex }
 
@@ -205,6 +169,12 @@ fun LiquidGlassTabBar(
     val motion = style.motion
     val edge = style.edge
     val containerColor = colors.panelColor
+    val tone = remember(style.legibility, darkTheme, containerColor, colors.restingPillColor) {
+        glassTone(style.legibility, darkTheme, containerColor, colors.restingPillColor)
+    }
+    val toneShaded = tone != null && isGlassToneSupported
+    // Without the shader the limits are kept by a more opaque surface.
+    val seenColor = if (tone != null && !toneShaded) containerColor.copy(alpha = tone.surfaceAlpha(containerColor)) else containerColor
     val currentIsSelectable by rememberUpdatedState(isSelectable)
     val currentOnTabSelected by rememberUpdatedState(onTabSelected)
     val currentOnTabReselected by rememberUpdatedState(onTabReselected)
@@ -287,17 +257,18 @@ fun LiquidGlassTabBar(
     }
 
     // Attached to the un-transformed outer box, so finger positions map straight to slots.
-    val scrubModifier = Modifier.pointerInput(tabsCount, isLtr, m.contentPadding, motion) {
+    val scrubModifier = Modifier.pointerInput(dampedDragAnimation, tabsCount, isLtr, m.contentPadding) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val inset = m.contentPadding.toPx()
-            val tabWidth = (size.width - 2f * inset) / tabsCount
+            // From the size of the moment: the bar can be resized under a finger that stays down (rotation, split screen).
+            fun tabWidth() = (size.width - 2f * inset) / tabsCount
             val maxValue = (tabsCount - 1).toFloat()
             val direction = if (isLtr) 1f else -1f
 
             fun rawValueAt(x: Float): Float {
                 val startX = if (isLtr) x else size.width - x
-                return (startX - inset) / tabWidth - 0.5f
+                return (startX - inset) / tabWidth() - 0.5f
             }
 
             val startSlot = rawValueAt(down.position.x).fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
@@ -313,7 +284,7 @@ fun LiquidGlassTabBar(
                 val raw = rawValueAt(x)
                 position = raw.fastCoerceIn(0f, maxValue)
                 dampedDragAnimation.updateValue(position)
-                val overshoot = (raw - position) * tabWidth * direction
+                val overshoot = (raw - position) * tabWidth() * direction
                 animationScope.launch { offsetAnimation.snapTo(overshoot) }
             }
 
@@ -380,19 +351,6 @@ fun LiquidGlassTabBar(
             return if (isLtr) left else barWidth - left - pillWidth
         }
 
-        // Lifted size, squashed/stretched by horizontal velocity (jelly).
-        // Velocity only deforms the pill while it is pressed, so a stale velocity can never leave it stretched.
-        fun pillScaleX(): Float {
-            val velocity = dampedDragAnimation.velocity * dampedDragAnimation.pressProgress / 10f
-            return dampedDragAnimation.scaleX /
-                (1f - (velocity * motion.jellyStretchX).fastCoerceIn(-motion.jellyLimit, motion.jellyLimit))
-        }
-        fun pillScaleY(): Float {
-            val velocity = dampedDragAnimation.velocity * dampedDragAnimation.pressProgress / 10f
-            return dampedDragAnimation.scaleY *
-                (1f - (velocity * motion.jellyStretchY).fastCoerceIn(-motion.jellyLimit, motion.jellyLimit))
-        }
-
         val panelOffset by remember(density, m.maxRubberBand, constraints.maxWidth) {
             derivedStateOf {
                 val fraction = (offsetAnimation.value / constraints.maxWidth).fastCoerceIn(-1f, 1f)
@@ -422,28 +380,7 @@ fun LiquidGlassTabBar(
             Row(
                 Modifier
                     .graphicsLayer { translationX = panelOffset }
-                    .glassEdge(edge, scaleX = panelGrow, scaleY = panelGrow)
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { Capsule() },
-                        effects = {
-                            colorControls(saturation = panel.saturation)
-                            blur(panel.blur.toPx())
-                            // Narrow refracting rim with a little dispersion; the middle stays readable.
-                            lens(
-                                panel.rimWidth.toPx(),
-                                panel.rimRefraction.toPx(),
-                                chromaticAberration = true
-                            )
-                        },
-                        layerBlock = {
-                            val progress = dampedDragAnimation.pressProgress
-                            val scale = lerp(1f, 1f + m.panelPressGrow.toPx() / size.width, progress)
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                        onDrawSurface = { drawRect(containerColor) }
-                    )
+                    .glassPanel(backdrop, panel, edge, containerColor, grow = panelGrow, tone = tone)
                     .then(interactiveHighlight.modifier)
                     .then(interactiveHighlight.gestureModifier)
                     .height(m.barHeight)
@@ -495,6 +432,16 @@ fun LiquidGlassTabBar(
                                     panel.rimWidth.toPx() * progress,
                                     panel.rimRefraction.toPx() * progress
                                 )
+                                // The copy shows under the resting pill, so it needs the limits of the panel. The
+                                // lifted lens is meant to be see-through, so they fade out with the press.
+                                if (tone != null && toneShaded) {
+                                    val alpha = lerp(1f, colors.lensSeenSurfaceAlpha, progress)
+                                    glassToneEffect(
+                                        containerColor.copy(alpha = containerColor.alpha * alpha),
+                                        tone,
+                                        strength = 1f - progress
+                                    )
+                                }
                             },
                             highlight = {
                                 val progress = dampedDragAnimation.pressProgress
@@ -502,7 +449,7 @@ fun LiquidGlassTabBar(
                             },
                             onDrawSurface = {
                                 val progress = dampedDragAnimation.pressProgress
-                                drawRect(containerColor, alpha = lerp(1f, colors.lensSeenSurfaceAlpha, progress))
+                                if (!toneShaded) drawRect(seenColor, alpha = lerp(1f, colors.lensSeenSurfaceAlpha, progress))
                             }
                         )
                         .then(interactiveHighlight.modifier)
@@ -525,58 +472,19 @@ fun LiquidGlassTabBar(
                 .graphicsLayer {
                     // Keep the lifted (scaled) lens within maxLensOverhang of the panel edges.
                     val left = pillLeft(dampedDragAnimation.value) + panelOffset
-                    val grow = pillWidth * (pillScaleX() - 1f) / 2f
+                    val grow = pillWidth * (dampedDragAnimation.stretchedScaleX - 1f) / 2f
                     val overhang = m.maxLensOverhang.toPx()
                     translationX = left
                         .coerceAtLeast(grow - overhang)
                         .coerceAtMost(barWidth + overhang - pillWidth - grow)
                 }
-                .glassEdge(
-                    edge,
-                    scaleX = { pillScaleX() },
-                    scaleY = { pillScaleY() },
-                    alpha = { dampedDragAnimation.pressProgress }
-                )
-                .drawBackdrop(
+                .glassThumb(
                     backdrop = rememberCombinedBackdrop(backdrop, lensTabsBackdrop),
-                    shape = { Capsule() },
-                    effects = {
-                        val progress = dampedDragAnimation.pressProgress
-                        // Edge-only refraction + dispersion: content in the middle of the bubble is barely magnified.
-                        // Effects run in the pill's unscaled space; the lifted pill is liftScaleX larger on screen.
-                        glassLens(
-                            refractionHeight = lensStyle.rimWidth.toPx() / lensStyle.liftScaleX * progress,
-                            refractionAmount = lensStyle.rimRefraction.toPx() / lensStyle.liftScaleX * progress,
-                            dispersionHeight = lensStyle.dispersionWidth.toPx() / lensStyle.liftScaleX * progress,
-                            dispersionAmount = lensStyle.dispersion.toPx() / lensStyle.liftScaleX * progress
-                        )
-                    },
-                    highlight = {
-                        val progress = dampedDragAnimation.pressProgress
-                        Highlight.Default.copy(alpha = progress)
-                    },
-                    shadow = {
-                        val progress = dampedDragAnimation.pressProgress
-                        Shadow(alpha = progress)
-                    },
-                    // Narrow top-lit bevel: darkens only the rim, the interior stays bright.
-                    innerShadow = {
-                        val progress = dampedDragAnimation.pressProgress
-                        InnerShadow(
-                            radius = lensStyle.innerShadowRadius * progress,
-                            offset = DpOffset(0.dp, lensStyle.innerShadowOffsetY * progress),
-                            alpha = lensStyle.innerShadowAlpha * progress
-                        )
-                    },
-                    layerBlock = {
-                        scaleX = pillScaleX()
-                        scaleY = pillScaleY()
-                    },
-                    onDrawSurface = {
-                        val progress = dampedDragAnimation.pressProgress
-                        // Resting: soft gray pill. Pressed: clear glass, no extra tint.
-                        drawRect(colors.restingPillColor, alpha = 1f - progress)
-                    }
+                    animation = dampedDragAnimation,
+                    lens = lensStyle,
+                    edge = edge,
+                    // Resting: soft gray pill. Pressed: clear glass, no extra tint.
+                    drawResting = { alpha -> drawRect(colors.restingPillColor, alpha = alpha) }
                 )
                 .height(m.pillHeight)
                 .width(with(density) { pillWidth.toDp() })

@@ -24,6 +24,8 @@ jobs:
       - name: Parameter tables match the code
         run: |
           python3 tools/gen_params.py
+          # A page the script writes but nobody committed is untracked; mark it so that the diff shows it.
+          git add --intent-to-add docs
           git diff --exit-code
       - name: Keep the test report
         if: failure()

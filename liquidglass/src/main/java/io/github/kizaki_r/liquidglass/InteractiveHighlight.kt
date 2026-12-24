@@ -10,15 +10,29 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.fastCoerceIn
+import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.RuntimeShader
 import com.kyant.backdrop.asComposeShader
 import com.kyant.backdrop.isRuntimeShaderSupported
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+/** How far the glow of a [FingerGlow] already reaches when the press starts, as a fraction of its radius. */
+private const val GlowStartRadius = 0.35f
+
+/**
+ * A second look for [InteractiveHighlight], for small see-through controls. White light alone cannot be seen on light
+ * glass, so the whole surface is shaded by [shade] and the [light] at the finger stands out against it. It spreads
+ * from the finger to [radius] and needs no shader, so it follows the finger on every API level.
+ */
+internal data class FingerGlow(val light: Color, val shade: Color, val radius: Dp)
 
 /** Soft radial glow on the glass panel that follows the finger while pressed. */
 internal class InteractiveHighlight(
@@ -26,7 +40,9 @@ internal class InteractiveHighlight(
     // 1 = full glow; 0 = off. The additive white glow is invisible on a light panel but lifts a dark
     // panel to gray, so the dark theme turns it off (a dark lens interior should match the bar).
     val strength: Float = 1f,
-    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset }
+    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset },
+    // Null = the bar's glow: additive white, much wider than the panel is high.
+    private val glow: FingerGlow? = null
 ) {
 
     private val pressProgressAnimationSpec =
@@ -42,7 +58,7 @@ internal class InteractiveHighlight(
     private var startPosition = Offset.Zero
 
     private val shader =
-        if (isRuntimeShaderSupported()) {
+        if (glow == null && isRuntimeShaderSupported()) {
             RuntimeShader(
                 """
 uniform float2 size;
@@ -64,7 +80,9 @@ half4 main(float2 coord) {
         Modifier.drawWithContent {
             val progress = pressProgressAnimation.value
             if (progress > 0f && strength > 0f) {
-                if (shader != null) {
+                if (glow != null) {
+                    drawFingerGlow(glow, (progress * strength).fastCoerceIn(0f, 1f))
+                } else if (shader != null) {
                     drawRect(
                         Color.White.copy(0.08f * progress * strength),
                         blendMode = BlendMode.Plus
@@ -95,30 +113,50 @@ half4 main(float2 coord) {
             drawContent()
         }
 
+    private fun DrawScope.drawFingerGlow(glow: FingerGlow, amount: Float) {
+        drawRect(glow.shade, alpha = amount)
+        val finger = position(size, positionAnimation.value)
+        val center = Offset(finger.x.fastCoerceIn(0f, size.width), finger.y.fastCoerceIn(0f, size.height))
+        drawRect(
+            Brush.radialGradient(
+                0f to glow.light,
+                0.45f to glow.light.copy(alpha = glow.light.alpha * 0.5f),
+                1f to glow.light.copy(alpha = 0f),
+                center = center,
+                radius = (glow.radius.toPx() * lerp(GlowStartRadius, 1f, amount)).coerceAtLeast(1f)
+            ),
+            alpha = amount
+        )
+    }
+
+    /** Starts the glow at [at]. [gestureModifier] calls it itself; a control with its own gesture calls it instead. */
+    fun press(at: Offset) {
+        startPosition = at
+        animationScope.launch {
+            launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
+            launch { positionAnimation.snapTo(startPosition) }
+        }
+    }
+
+    /** Moves the glow with the finger. */
+    fun moveTo(at: Offset) {
+        animationScope.launch { positionAnimation.snapTo(at) }
+    }
+
+    /** Fades the glow out on its way back to where it started. */
+    fun release() {
+        animationScope.launch {
+            launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
+            launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
+        }
+    }
+
     val gestureModifier: Modifier =
         Modifier.pointerInput(animationScope) {
             inspectDragGestures(
-                onDragStart = { down ->
-                    startPosition = down.position
-                    animationScope.launch {
-                        launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
-                        launch { positionAnimation.snapTo(startPosition) }
-                    }
-                },
-                onDragEnd = {
-                    animationScope.launch {
-                        launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
-                        launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
-                    }
-                },
-                onDragCancel = {
-                    animationScope.launch {
-                        launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
-                        launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
-                    }
-                }
-            ) { change, _ ->
-                animationScope.launch { positionAnimation.snapTo(change.position) }
-            }
+                onDragStart = { down -> press(down.position) },
+                onDragEnd = { release() },
+                onDragCancel = { release() }
+            ) { change, _ -> moveTo(change.position) }
         }
 }
