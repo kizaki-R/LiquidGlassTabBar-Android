@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,15 +83,15 @@ import io.github.kizaki_r.liquidglass.switchStyle
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private class Tab(val label: String, val icon: ImageVector)
+private class Tab(@param:StringRes val label: Int, val icon: ImageVector)
 
 /** The null slot holds the "+" button: the pill skips it. */
 private val tabs = listOf(
-    Tab("Home", Icons.Rounded.Home),
-    Tab("Controls", Icons.Rounded.Settings),
+    Tab(R.string.home, Icons.Rounded.Home),
+    Tab(R.string.controls, Icons.Rounded.Settings),
     null,
-    Tab("Saved", Icons.Rounded.Favorite),
-    Tab("Profile", Icons.Rounded.Person),
+    Tab(R.string.saved, Icons.Rounded.Favorite),
+    Tab(R.string.profile, Icons.Rounded.Person),
 )
 
 class MainActivity : ComponentActivity() {
@@ -132,7 +134,7 @@ private fun SampleScreen(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
                 darkTheme = dark,
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 16.dp, end = 16.dp),
-            ) { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "To the top", tint = tint) }
+            ) { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.to_the_top), tint = tint) }
 
             LiquidGlassTabBar(
                 selectedIndex = selected,
@@ -154,7 +156,13 @@ private fun SampleScreen(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
                     } else {
                         LiquidGlassTab {
                             Icon(tab.icon, contentDescription = null, Modifier.size(22.dp), tint = tint)
-                            Text(tab.label, color = tint, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                stringResource(tab.label),
+                                color = tint,
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
                         }
                     }
                 }
@@ -163,7 +171,8 @@ private fun SampleScreen(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
     ) {
         // Whatever is drawn in here is what the glass bends, so the background belongs inside too.
         val page = Modifier.fillMaxSize().background(background)
-        if (tabs[selected]?.label == "Controls") {
+        val title = tabs[selected]?.label ?: R.string.home
+        if (title == R.string.controls) {
             ControlsPage(
                 state = listState,
                 modifier = page,
@@ -177,9 +186,9 @@ private fun SampleScreen(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
                 onBlurChange = { blur = it },
             )
         } else {
-            Page(title = tabs[selected]?.label.orEmpty(), state = listState, modifier = page) {
-                FilterChip(selected = clear, onClick = { clear = !clear }, label = { Text("Clear glass") })
-                FilterChip(selected = dark, onClick = { onDarkChange(!dark) }, label = { Text("Dark theme") })
+            Page(title = stringResource(title), state = listState, modifier = page) {
+                FilterChip(selected = clear, onClick = { clear = !clear }, label = { Text(stringResource(R.string.clear_glass)) })
+                FilterChip(selected = dark, onClick = { onDarkChange(!dark) }, label = { Text(stringResource(R.string.dark_theme)) })
             }
         }
     }
@@ -215,30 +224,36 @@ private fun ControlsPage(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { Title("Controls") }
+        item { Title(stringResource(R.string.controls)) }
         item {
             LiquidGlassSegmentedControl(
                 selectedIndex = if (dark) 1 else 0,
                 onSelectedIndexChange = { onDarkChange(it == 1) },
-                labels = listOf("Light", "Dark"),
+                labels = listOf(stringResource(R.string.light), stringResource(R.string.dark)),
                 modifier = Modifier.fillMaxWidth(),
                 darkTheme = dark,
             )
         }
         item {
             Card {
-                Setting("Clear glass") { LiquidGlassSwitch(clear, onClearChange, darkTheme = dark, style = switch) }
-                Setting("Keep labels readable") { LiquidGlassSwitch(readable, onReadableChange, darkTheme = dark, style = switch) }
-                Setting("Not available") { LiquidGlassSwitch(true, {}, enabled = false, darkTheme = dark, style = switch) }
+                Setting(stringResource(R.string.clear_glass)) {
+                    LiquidGlassSwitch(clear, onClearChange, darkTheme = dark, style = switch)
+                }
+                Setting(stringResource(R.string.readable)) {
+                    LiquidGlassSwitch(readable, onReadableChange, darkTheme = dark, style = switch)
+                }
+                Setting(stringResource(R.string.not_available)) {
+                    LiquidGlassSwitch(true, {}, enabled = false, darkTheme = dark, style = switch)
+                }
             }
         }
         item {
             Card {
-                Caption("Blur of the bar, ${(blur * 100).roundToInt()}%")
+                Caption(stringResource(R.string.blur, (blur * 100).roundToInt()))
                 LiquidGlassSlider(blur, onBlurChange, valueRange = 0f..2f, darkTheme = dark, style = slider)
-                Caption("Volume, ${volume.roundToInt()} of 5")
+                Caption(stringResource(R.string.volume, volume.roundToInt()))
                 LiquidGlassSlider(volume, { volume = it }, valueRange = 0f..5f, steps = 4, darkTheme = dark, style = slider)
-                Caption("Balance")
+                Caption(stringResource(R.string.balance))
                 LiquidGlassSlider(balance, { balance = it }, valueRange = -1f..1f, neutralValue = 0f, darkTheme = dark, style = slider)
             }
         }
@@ -253,7 +268,11 @@ private fun ControlsPage(
                 LiquidGlassSegmentedControl(
                     selectedIndex = view,
                     onSelectedIndexChange = { view = it },
-                    labels = listOf("Photos", "Albums", "Shared"),
+                    labels = listOf(
+                        stringResource(R.string.photos),
+                        stringResource(R.string.albums),
+                        stringResource(R.string.shared),
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     darkTheme = dark,
                 )
@@ -262,12 +281,12 @@ private fun ControlsPage(
         item {
             // Without a backdrop, i.e. inside a page, a button is a flat fill.
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val show = { text: String -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
-                LiquidGlassButton({ show("Save") }, darkTheme = dark, tint = MaterialTheme.colorScheme.primary) {
-                    Text("Save", color = MaterialTheme.colorScheme.onPrimary)
+                val show = { text: Int -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
+                LiquidGlassButton({ show(R.string.save) }, darkTheme = dark, tint = MaterialTheme.colorScheme.primary) {
+                    Text(stringResource(R.string.save), color = MaterialTheme.colorScheme.onPrimary)
                 }
-                LiquidGlassButton({ show("Cancel") }, darkTheme = dark) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onBackground)
+                LiquidGlassButton({ show(R.string.cancel) }, darkTheme = dark) {
+                    Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onBackground)
                 }
             }
         }
@@ -304,22 +323,22 @@ private fun RowScope.AddSlot() {
     val context = LocalContext.current
     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
         FilledIconButton(
-            onClick = { Toast.makeText(context, "Add", Toast.LENGTH_SHORT).show() },
+            onClick = { Toast.makeText(context, R.string.add, Toast.LENGTH_SHORT).show() },
             modifier = Modifier.size(width = 48.dp, height = 36.dp),
             shape = CircleShape,
             colors = IconButtonDefaults.filledIconButtonColors(),
         ) {
-            Icon(Icons.Rounded.Add, contentDescription = "Add")
+            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add))
         }
     }
 }
 
 private val posters = listOf(
-    "Harbour" to listOf(Color(0xFF0B486B), Color(0xFF3B8686), Color(0xFFF7B267)),
-    "Orchard" to listOf(Color(0xFF2D6A4F), Color(0xFF95D5B2), Color(0xFFFFD166)),
-    "Dusk" to listOf(Color(0xFF3D1E6D), Color(0xFFD1495B), Color(0xFFFFB38A)),
-    "Glacier" to listOf(Color(0xFF1D3557), Color(0xFF457B9D), Color(0xFFE0FBFC)),
-    "Ember" to listOf(Color(0xFF6A040F), Color(0xFFE85D04), Color(0xFFFFBA08)),
+    R.string.harbour to listOf(Color(0xFF0B486B), Color(0xFF3B8686), Color(0xFFF7B267)),
+    R.string.orchard to listOf(Color(0xFF2D6A4F), Color(0xFF95D5B2), Color(0xFFFFD166)),
+    R.string.dusk to listOf(Color(0xFF3D1E6D), Color(0xFFD1495B), Color(0xFFFFB38A)),
+    R.string.glacier to listOf(Color(0xFF1D3557), Color(0xFF457B9D), Color(0xFFE0FBFC)),
+    R.string.ember to listOf(Color(0xFF6A040F), Color(0xFFE85D04), Color(0xFFFFBA08)),
 )
 
 @Composable
@@ -362,7 +381,7 @@ private fun Poster(index: Int) {
             .padding(20.dp),
         contentAlignment = Alignment.BottomStart,
     ) {
-        Text("$name ${index + 1}", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text("${stringResource(name)} ${index + 1}", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
     }
 }
 
