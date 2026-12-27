@@ -305,16 +305,16 @@ The same tables are on pages of their own: [docs/PARAMETERS.md](docs/PARAMETERS.
 
 Call parameters are what you pass to the composable. Style fields are the look and the motion: take the default style and change it with `copy`. Fields that have no effect on a component are not counted. The tables for the tab bar come first, then the other components, then the system settings.
 
-| Component | Call parameters | Style fields | What the style sets |
-|---|---|---|---|
-| `LiquidGlassTabBar` | 11 | 47 in `LiquidGlassStyle` | `metrics` (8): sizes and spacing<br>`panel` (4): blur, rim refraction and saturation of the frosted glass<br>`lens` (11): size of the lens, refraction, color fringe, inner shadow<br>`colors` (5): colors and opacity<br>`motion` (12): speed and bounce, jelly stretch<br>`edge` (5): dark outline, light band<br>`legibility` (2): contrast between the labels and the glass |
-| `LiquidGlassTab` | 2 | none |  |
-| `LiquidGlassScaffold` | 4 | none |  |
-| `LiquidGlassSlider` | 10 | 46 in `LiquidGlassSliderStyle` | `metrics` (10): sizes and spacing<br>`lens` (10): size of the lens, refraction, color fringe, inner shadow<br>`colors` (9): colors and opacity<br>`motion` (12): speed and bounce, jelly stretch<br>`edge` (5): dark outline, light band |
-| `LiquidGlassSwitch` | 6 | 45 in `LiquidGlassSwitchStyle` | size and color of the track and thumb, shadows, disabled look (19)<br>`lens` (10): size of the lens, refraction, color fringe, inner shadow<br>`motion` (11): speed and bounce, jelly stretch<br>`edge` (5): dark outline, light band |
-| `LiquidGlassSegmentedControl` | 10, or 9 with `labels` | 48 in `LiquidGlassSegmentedControlStyle` | track, capsule and labels: size, color, shadow (12)<br>`glassColors` (5): colors and opacity while floating<br>`panel` (4): blur, rim refraction and saturation of the frosted glass<br>`lens` (11): size of the lens, refraction, color fringe, inner shadow<br>`motion` (11): speed and bounce, jelly stretch<br>`edge` (5): dark outline, light band |
-| `LiquidGlassButton`, `LiquidGlassIconButton` | 8 | 28 in `LiquidGlassButtonStyle` | size, glass and tint, glow under the finger, disabled look (15)<br>`panel` (4): blur, rim refraction and saturation of the frosted glass<br>`edge` (5): dark outline, light band<br>`motion` (4): speed and bounce |
-| `LiquidGlassSurface` | 5 | 12 in `LiquidGlassSurfaceStyle` | corner radius, color of the glass (3)<br>`panel` (4): blur, rim refraction and saturation of the frosted glass<br>`edge` (5): dark outline, light band |
+| Component | Settings | What the style sets |
+|---|---|---|
+| `LiquidGlassTabBar` | call: 11<br>style: 47 fields | `metrics` (8): sizes and spacing<br>`panel` (4): blur, rim refraction and saturation of the frosted glass<br>`lens` (11): size of the lens, refraction, color fringe, inner shadow<br>`colors` (5): colors and opacity<br>`motion` (12): speed and bounce, jelly stretch<br>`edge` (5): dark outline, light band<br>`legibility` (2): contrast between the labels and the glass |
+| `LiquidGlassTab` | call: 2 | It has no style. |
+| `LiquidGlassScaffold` | call: 4 | It has no style. |
+| `LiquidGlassSlider` | call: 10<br>style: 46 fields | `metrics` (10): sizes and spacing<br>`lens` (10): size of the lens, refraction, color fringe, inner shadow<br>`colors` (9): colors and opacity<br>`motion` (12): speed and bounce, jelly stretch<br>`edge` (5): dark outline, light band |
+| `LiquidGlassSwitch` | call: 6<br>style: 45 fields | size and color of the track and thumb, shadows, disabled look (19)<br>`lens` (10): size of the lens, refraction, color fringe, inner shadow<br>`motion` (11): speed and bounce, jelly stretch<br>`edge` (5): dark outline, light band |
+| `LiquidGlassSegmentedControl` | call: 10, or 9 with `labels`<br>style: 48 fields | track, capsule and labels: size, color, shadow (12)<br>`glassColors` (5): colors and opacity while floating<br>`panel` (4): blur, rim refraction and saturation of the frosted glass<br>`lens` (11): size of the lens, refraction, color fringe, inner shadow<br>`motion` (11): speed and bounce, jelly stretch<br>`edge` (5): dark outline, light band |
+| `LiquidGlassButton`<br>`LiquidGlassIconButton` | call: 8<br>style: 28 fields | size, glass and tint, glow under the finger, disabled look (15)<br>`panel` (4): blur, rim refraction and saturation of the frosted glass<br>`edge` (5): dark outline, light band<br>`motion` (4): speed and bounce |
+| `LiquidGlassSurface` | call: 5<br>style: 12 fields | corner radius, color of the glass (3)<br>`panel` (4): blur, rim refraction and saturation of the frosted glass<br>`edge` (5): dark outline, light band |
 
 ### How big the lens is
 

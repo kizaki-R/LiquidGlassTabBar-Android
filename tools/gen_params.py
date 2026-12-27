@@ -582,14 +582,15 @@ PAGE = {
         "调用参数是写在 composable 上的；样式字段管外观和动画，从默认样式用 `copy` 改。对该组件没有作用的字段不计入。下面先是底栏的表格，接着是其他组件，最后是系统设置。",
     ),
     "overview_head": (
-        ("Component", "Call parameters", "Style fields", "What the style sets"),
-        ("元件", "呼叫參數", "樣式欄位", "樣式管哪些"),
-        ("组件", "调用参数", "样式字段", "样式管哪些"),
+        ("Component", "Settings", "What the style sets"),
+        ("元件", "設定", "樣式管哪些"),
+        ("组件", "设置", "样式管哪些"),
     ),
     "or": ("%d, or %d with `labels`", "%d 個；用 `labels` 時 %d 個", "%d 个；用 `labels` 时 %d 个"),
-    "in_style": ("%d in `%s`", "%d 個，`%s`", "%d 个，`%s`"),
+    "call": ("call: %s", "呼叫參數 %s", "调用参数 %s"),
+    "fields": ("style: %d fields", "樣式欄位 %d 個", "样式字段 %d 个"),
     "count": ("%d", "%d 個", "%d 个"),
-    "no_style": ("none", "無", "无"),
+    "no_style": ("It has no style.", "沒有樣式。", "没有样式。"),
     "others_title": ("Tables for the other components", "其他元件的參數表", "其他组件的参数表"),
     "others_open": (
         "Click a name to open its tables.",
@@ -1253,15 +1254,15 @@ def overview(lang, parsed):
     for fn, _, params in COMPONENTS:
         if fn == "LiquidGlassTabBar":
             found = [(key, [f[0] for f in parsed[0][key]]) for _, key, _ in GROUPS]
-            style = page("in_style") % (sum(len(f) for _, f in found), "LiquidGlassStyle")
+            amount = "<br>" + page("fields") % sum(len(f) for _, f in found)
             sets = groups("LiquidGlassStyle", found)
         else:
-            style, sets = page("no_style"), ""
-        rows.append(["`%s`" % fn, page("count") % len(params), style, sets])
+            amount, sets = "", page("no_style")
+        rows.append(["`%s`" % fn, page("call") % (page("count") % len(params)) + amount, sets])
     for names, style, _, _ in CONTROLS:
         found = style_groups(names, style)
-        rows.append([", ".join("`%s`" % n for n in names), call_counts(lang, names),
-                     page("in_style") % (sum(len(f) for _, f in found), style), groups(style, found)])
+        amount = page("call") % call_counts(lang, names) + "<br>" + page("fields") % sum(len(f) for _, f in found)
+        rows.append(["<br>".join("`%s`" % n for n in names), amount, groups(style, found)])
     return ["### " + page("overview"), "", page("overview_intro"), ""] + table(page("overview_head"), rows)
 
 

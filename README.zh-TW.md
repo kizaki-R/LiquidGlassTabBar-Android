@@ -305,16 +305,16 @@ LiquidGlassSlider(value = volume, onValueChange = { volume = it }, darkTheme = d
 
 呼叫參數是寫在 composable 上的；樣式欄位管外觀和動畫，從預設樣式用 `copy` 改。對該元件沒有作用的欄位不計入。下面先是底欄的表格，接著是其他元件，最後是系統設定。
 
-| 元件 | 呼叫參數 | 樣式欄位 | 樣式管哪些 |
-|---|---|---|---|
-| `LiquidGlassTabBar` | 11 個 | 47 個，`LiquidGlassStyle` | `metrics`（8）：尺寸和間距<br>`panel`（4）：磨砂玻璃的模糊、邊緣折射、飽和度<br>`lens`（11）：透鏡大小、折射、彩色邊、內陰影<br>`colors`（5）：顏色和不透明度<br>`motion`（12）：速度和回彈、果凍變形<br>`edge`（5）：深色外線、亮邊<br>`legibility`（2）：標籤和玻璃之間的對比 |
-| `LiquidGlassTab` | 2 個 | 無 |  |
-| `LiquidGlassScaffold` | 4 個 | 無 |  |
-| `LiquidGlassSlider` | 10 個 | 46 個，`LiquidGlassSliderStyle` | `metrics`（10）：尺寸和間距<br>`lens`（10）：透鏡大小、折射、彩色邊、內陰影<br>`colors`（9）：顏色和不透明度<br>`motion`（12）：速度和回彈、果凍變形<br>`edge`（5）：深色外線、亮邊 |
-| `LiquidGlassSwitch` | 6 個 | 45 個，`LiquidGlassSwitchStyle` | 軌道和滑塊的大小與顏色、陰影、停用時的樣子（19）<br>`lens`（10）：透鏡大小、折射、彩色邊、內陰影<br>`motion`（11）：速度和回彈、果凍變形<br>`edge`（5）：深色外線、亮邊 |
-| `LiquidGlassSegmentedControl` | 10 個；用 `labels` 時 9 個 | 48 個，`LiquidGlassSegmentedControlStyle` | 軌道、膠囊和標籤的大小、顏色、陰影（12）<br>`glassColors`（5）：浮起時的顏色和不透明度<br>`panel`（4）：磨砂玻璃的模糊、邊緣折射、飽和度<br>`lens`（11）：透鏡大小、折射、彩色邊、內陰影<br>`motion`（11）：速度和回彈、果凍變形<br>`edge`（5）：深色外線、亮邊 |
-| `LiquidGlassButton`, `LiquidGlassIconButton` | 8 個 | 28 個，`LiquidGlassButtonStyle` | 大小、玻璃和著色、手指下的光、停用時的樣子（15）<br>`panel`（4）：磨砂玻璃的模糊、邊緣折射、飽和度<br>`edge`（5）：深色外線、亮邊<br>`motion`（4）：速度和回彈 |
-| `LiquidGlassSurface` | 5 個 | 12 個，`LiquidGlassSurfaceStyle` | 圓角、玻璃的顏色（3）<br>`panel`（4）：磨砂玻璃的模糊、邊緣折射、飽和度<br>`edge`（5）：深色外線、亮邊 |
+| 元件 | 設定 | 樣式管哪些 |
+|---|---|---|
+| `LiquidGlassTabBar` | 呼叫參數 11 個<br>樣式欄位 47 個 | `metrics`（8）：尺寸和間距<br>`panel`（4）：磨砂玻璃的模糊、邊緣折射、飽和度<br>`lens`（11）：透鏡大小、折射、彩色邊、內陰影<br>`colors`（5）：顏色和不透明度<br>`motion`（12）：速度和回彈、果凍變形<br>`edge`（5）：深色外線、亮邊<br>`legibility`（2）：標籤和玻璃之間的對比 |
+| `LiquidGlassTab` | 呼叫參數 2 個 | 沒有樣式。 |
+| `LiquidGlassScaffold` | 呼叫參數 4 個 | 沒有樣式。 |
+| `LiquidGlassSlider` | 呼叫參數 10 個<br>樣式欄位 46 個 | `metrics`（10）：尺寸和間距<br>`lens`（10）：透鏡大小、折射、彩色邊、內陰影<br>`colors`（9）：顏色和不透明度<br>`motion`（12）：速度和回彈、果凍變形<br>`edge`（5）：深色外線、亮邊 |
+| `LiquidGlassSwitch` | 呼叫參數 6 個<br>樣式欄位 45 個 | 軌道和滑塊的大小與顏色、陰影、停用時的樣子（19）<br>`lens`（10）：透鏡大小、折射、彩色邊、內陰影<br>`motion`（11）：速度和回彈、果凍變形<br>`edge`（5）：深色外線、亮邊 |
+| `LiquidGlassSegmentedControl` | 呼叫參數 10 個；用 `labels` 時 9 個<br>樣式欄位 48 個 | 軌道、膠囊和標籤的大小、顏色、陰影（12）<br>`glassColors`（5）：浮起時的顏色和不透明度<br>`panel`（4）：磨砂玻璃的模糊、邊緣折射、飽和度<br>`lens`（11）：透鏡大小、折射、彩色邊、內陰影<br>`motion`（11）：速度和回彈、果凍變形<br>`edge`（5）：深色外線、亮邊 |
+| `LiquidGlassButton`<br>`LiquidGlassIconButton` | 呼叫參數 8 個<br>樣式欄位 28 個 | 大小、玻璃和著色、手指下的光、停用時的樣子（15）<br>`panel`（4）：磨砂玻璃的模糊、邊緣折射、飽和度<br>`edge`（5）：深色外線、亮邊<br>`motion`（4）：速度和回彈 |
+| `LiquidGlassSurface` | 呼叫參數 5 個<br>樣式欄位 12 個 | 圓角、玻璃的顏色（3）<br>`panel`（4）：磨砂玻璃的模糊、邊緣折射、飽和度<br>`edge`（5）：深色外線、亮邊 |
 
 ### 透鏡有多大
 

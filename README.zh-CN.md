@@ -305,16 +305,16 @@ LiquidGlassSlider(value = volume, onValueChange = { volume = it }, darkTheme = d
 
 调用参数是写在 composable 上的；样式字段管外观和动画，从默认样式用 `copy` 改。对该组件没有作用的字段不计入。下面先是底栏的表格，接着是其他组件，最后是系统设置。
 
-| 组件 | 调用参数 | 样式字段 | 样式管哪些 |
-|---|---|---|---|
-| `LiquidGlassTabBar` | 11 个 | 47 个，`LiquidGlassStyle` | `metrics`（8）：尺寸和间距<br>`panel`（4）：磨砂玻璃的模糊、边缘折射、饱和度<br>`lens`（11）：透镜大小、折射、彩色边、内阴影<br>`colors`（5）：颜色和不透明度<br>`motion`（12）：速度和回弹、果冻变形<br>`edge`（5）：深色外线、亮边<br>`legibility`（2）：标签和玻璃之间的对比 |
-| `LiquidGlassTab` | 2 个 | 无 |  |
-| `LiquidGlassScaffold` | 4 个 | 无 |  |
-| `LiquidGlassSlider` | 10 个 | 46 个，`LiquidGlassSliderStyle` | `metrics`（10）：尺寸和间距<br>`lens`（10）：透镜大小、折射、彩色边、内阴影<br>`colors`（9）：颜色和不透明度<br>`motion`（12）：速度和回弹、果冻变形<br>`edge`（5）：深色外线、亮边 |
-| `LiquidGlassSwitch` | 6 个 | 45 个，`LiquidGlassSwitchStyle` | 轨道和滑块的大小与颜色、阴影、禁用时的样子（19）<br>`lens`（10）：透镜大小、折射、彩色边、内阴影<br>`motion`（11）：速度和回弹、果冻变形<br>`edge`（5）：深色外线、亮边 |
-| `LiquidGlassSegmentedControl` | 10 个；用 `labels` 时 9 个 | 48 个，`LiquidGlassSegmentedControlStyle` | 轨道、胶囊和标签的大小、颜色、阴影（12）<br>`glassColors`（5）：浮起时的颜色和不透明度<br>`panel`（4）：磨砂玻璃的模糊、边缘折射、饱和度<br>`lens`（11）：透镜大小、折射、彩色边、内阴影<br>`motion`（11）：速度和回弹、果冻变形<br>`edge`（5）：深色外线、亮边 |
-| `LiquidGlassButton`, `LiquidGlassIconButton` | 8 个 | 28 个，`LiquidGlassButtonStyle` | 大小、玻璃和着色、手指下的光、禁用时的样子（15）<br>`panel`（4）：磨砂玻璃的模糊、边缘折射、饱和度<br>`edge`（5）：深色外线、亮边<br>`motion`（4）：速度和回弹 |
-| `LiquidGlassSurface` | 5 个 | 12 个，`LiquidGlassSurfaceStyle` | 圆角、玻璃的颜色（3）<br>`panel`（4）：磨砂玻璃的模糊、边缘折射、饱和度<br>`edge`（5）：深色外线、亮边 |
+| 组件 | 设置 | 样式管哪些 |
+|---|---|---|
+| `LiquidGlassTabBar` | 调用参数 11 个<br>样式字段 47 个 | `metrics`（8）：尺寸和间距<br>`panel`（4）：磨砂玻璃的模糊、边缘折射、饱和度<br>`lens`（11）：透镜大小、折射、彩色边、内阴影<br>`colors`（5）：颜色和不透明度<br>`motion`（12）：速度和回弹、果冻变形<br>`edge`（5）：深色外线、亮边<br>`legibility`（2）：标签和玻璃之间的对比 |
+| `LiquidGlassTab` | 调用参数 2 个 | 没有样式。 |
+| `LiquidGlassScaffold` | 调用参数 4 个 | 没有样式。 |
+| `LiquidGlassSlider` | 调用参数 10 个<br>样式字段 46 个 | `metrics`（10）：尺寸和间距<br>`lens`（10）：透镜大小、折射、彩色边、内阴影<br>`colors`（9）：颜色和不透明度<br>`motion`（12）：速度和回弹、果冻变形<br>`edge`（5）：深色外线、亮边 |
+| `LiquidGlassSwitch` | 调用参数 6 个<br>样式字段 45 个 | 轨道和滑块的大小与颜色、阴影、禁用时的样子（19）<br>`lens`（10）：透镜大小、折射、彩色边、内阴影<br>`motion`（11）：速度和回弹、果冻变形<br>`edge`（5）：深色外线、亮边 |
+| `LiquidGlassSegmentedControl` | 调用参数 10 个；用 `labels` 时 9 个<br>样式字段 48 个 | 轨道、胶囊和标签的大小、颜色、阴影（12）<br>`glassColors`（5）：浮起时的颜色和不透明度<br>`panel`（4）：磨砂玻璃的模糊、边缘折射、饱和度<br>`lens`（11）：透镜大小、折射、彩色边、内阴影<br>`motion`（11）：速度和回弹、果冻变形<br>`edge`（5）：深色外线、亮边 |
+| `LiquidGlassButton`<br>`LiquidGlassIconButton` | 调用参数 8 个<br>样式字段 28 个 | 大小、玻璃和着色、手指下的光、禁用时的样子（15）<br>`panel`（4）：磨砂玻璃的模糊、边缘折射、饱和度<br>`edge`（5）：深色外线、亮边<br>`motion`（4）：速度和回弹 |
+| `LiquidGlassSurface` | 调用参数 5 个<br>样式字段 12 个 | 圆角、玻璃的颜色（3）<br>`panel`（4）：磨砂玻璃的模糊、边缘折射、饱和度<br>`edge`（5）：深色外线、亮边 |
 
 ### 透镜有多大
 
