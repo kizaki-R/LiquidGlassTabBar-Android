@@ -1,13 +1,10 @@
 // Adapted from Kyant0/AndroidLiquidGlass catalog sample (Apache License 2.0), see NOTICE.
 package io.github.kizaki_r.liquidglass
 
-import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.util.fastCoerceIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -72,8 +69,6 @@ internal class DampedDragAnimation(
     // away from under the finger.
     private var releaseJob: Job? = null
 
-    private val velocityTracker = VelocityTracker()
-
     // Bumped when the pill is released/settles. A velocity animation queued before that (updateVelocity runs
     // every frame and launches asynchronously) must not start afterwards, or it would land after the reset
     // to 0 and leave a stale velocity. Do NOT cancel the previous per-frame animation: it only ever gets one
@@ -101,7 +96,6 @@ internal class DampedDragAnimation(
         get() = scaleY * (1f - (jelly * motion.jellyStretchY).fastCoerceIn(-motion.jellyLimit, motion.jellyLimit))
 
     fun press() {
-        velocityTracker.resetTracking()
         releaseJob?.cancel()
         animationScope.launch {
             launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
@@ -158,12 +152,9 @@ internal class DampedDragAnimation(
     }
 
     private fun updateVelocity() {
-        velocityTracker.addPosition(
-            SystemClock.uptimeMillis(),
-            Offset(value, 0f)
-        )
-        val targetVelocity =
-            if (velocityUnit > 0f) velocityTracker.calculateVelocity().x / velocityUnit else 0f
+        // The spring knows its own speed. Working it out from recent positions and the clock goes wrong when frames are
+        // far apart or unevenly spaced (60 Hz, a slow frame): the thumb jumped to its narrowest in the middle of a glide.
+        val targetVelocity = if (velocityUnit > 0f) valueAnimation.velocity / velocityUnit else 0f
         val generation = velocityGeneration
         animationScope.launch {
             if (generation == velocityGeneration) {

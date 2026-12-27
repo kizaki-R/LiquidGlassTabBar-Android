@@ -465,6 +465,7 @@ fun LiquidGlassSlider(
     }
 
     val dim = if (enabled) 1f else colors.disabledAlpha
+    val lensNeeded = rememberLensNeeded(animation)
     val trackBackdrop = rememberLayerBackdrop()
     // Without the bending, a track of another size would end in a visible step at the edge of the lens.
     val seenScale = if (isRuntimeShaderSupported()) lens.contentScale else 1f
@@ -490,7 +491,7 @@ fun LiquidGlassSlider(
                         thumbSize = { Size(m.thumbWidth.toPx(), m.thumbHeight.toPx()) },
                         thumbLeft = { thumbLeft(size.width, m.maxRubberBand.toPx(), m.thumbWidth.toPx()) }
                     )
-                    .layerBackdrop(trackBackdrop)
+                    .then(if (lensNeeded) Modifier.layerBackdrop(trackBackdrop) else Modifier)
                     .drawBehind {
                         val fraction = shownFraction()
                         val geometry = geometry()
@@ -557,23 +558,26 @@ fun LiquidGlassSlider(
                             )
                         }
                     }
-                    .glassThumb(
-                        backdrop = lensBackdrop,
-                        animation = animation,
-                        lens = lens,
-                        edge = style.edge,
-                        shadow = { progress ->
-                            Shadow(
-                                radius = m.liftedShadowRadius,
-                                offset = DpOffset(0.dp, m.liftedShadowOffsetY),
-                                color = colors.liftedShadowColor.let {
-                                    it.copy(alpha = (it.alpha * progress).coerceIn(0f, 1f))
-                                }
-                            )
-                        },
-                        // solidThumb is the whole resting thumb, so the lens draws nothing until it lifts.
-                        seeThroughAtRest = false,
-                        drawResting = {}
+                    .then(
+                        if (!lensNeeded) Modifier
+                        else Modifier.glassThumb(
+                            backdrop = lensBackdrop,
+                            animation = animation,
+                            lens = lens,
+                            edge = style.edge,
+                            shadow = { progress ->
+                                Shadow(
+                                    radius = m.liftedShadowRadius,
+                                    offset = DpOffset(0.dp, m.liftedShadowOffsetY),
+                                    color = colors.liftedShadowColor.let {
+                                        it.copy(alpha = (it.alpha * progress).coerceIn(0f, 1f))
+                                    }
+                                )
+                            },
+                            // solidThumb is the whole resting thumb, so the lens draws nothing until it lifts.
+                            seeThroughAtRest = false,
+                            drawResting = {}
+                        )
                     )
                     .testTag(SliderThumbTestTag)
             )

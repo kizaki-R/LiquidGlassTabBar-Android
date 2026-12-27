@@ -487,6 +487,8 @@ fun LiquidGlassSegmentedControl(
             }
         }
 
+        if (!rememberLensNeeded(animation)) return@Box
+
         // The track and the labels again, only to be seen in the lens: never shown and not in the semantics tree.
         Box(Modifier.matchParentSize().clearAndSetSemantics {}.alpha(0f).layerBackdrop(trackCopy)) {
             if (backdrop == null) {

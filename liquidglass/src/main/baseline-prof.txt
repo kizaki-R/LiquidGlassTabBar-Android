@@ -1,0 +1,8 @@
+# Compiled when the app is installed instead of while it first runs, so the first frames of a page with glass on it are
+# not the slowest ones. The glass engine underneath brings no list of its own.
+HSPLio/github/kizaki_r/liquidglass/**->**(**)**
+Lio/github/kizaki_r/liquidglass/**;
+HSPLcom/kyant/backdrop/**->**(**)**
+Lcom/kyant/backdrop/**;
+HSPLcom/kyant/shapes/**->**(**)**
+Lcom/kyant/shapes/**;

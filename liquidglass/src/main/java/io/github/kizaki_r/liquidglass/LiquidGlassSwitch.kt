@@ -365,6 +365,7 @@ fun LiquidGlassSwitch(
         }
     }
 
+    val lensNeeded = rememberLensNeeded(animation)
     val trackBackdrop = rememberLayerBackdrop()
     val shader = isRuntimeShaderSupported()
     // Without the bending, a smaller track would end in a visible step at the edge of the lens.
@@ -413,7 +414,7 @@ fun LiquidGlassSwitch(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .layerBackdrop(trackBackdrop)
+                        .then(if (lensNeeded) Modifier.layerBackdrop(trackBackdrop) else Modifier)
                         .drawBehind {
                             val color = lerp(
                                 style.uncheckedTrackColor,
@@ -442,21 +443,24 @@ fun LiquidGlassSwitch(
                     .solidThumb(animation, alpha = { progress -> lerp(1f, liftedAlpha, progress) * thumbDim }) { alpha ->
                         drawRoundRect(style.thumbColor, cornerRadius = CornerRadius(size.height / 2f), alpha = alpha)
                     }
-                    .glassThumb(
-                        backdrop = lensBackdrop,
-                        animation = animation,
-                        lens = style.lens,
-                        edge = style.edge,
-                        shadow = { progress ->
-                            Shadow(
-                                radius = style.liftedShadowRadius,
-                                offset = DpOffset(0.dp, style.liftedShadowOffsetY),
-                                color = Color.Black.copy(alpha = (style.liftedShadowAlpha * progress).coerceIn(0f, 1f))
-                            )
-                        },
-                        // solidThumb is the whole resting thumb, so the lens draws nothing until it lifts.
-                        seeThroughAtRest = false,
-                        drawResting = {}
+                    .then(
+                        if (!lensNeeded) Modifier
+                        else Modifier.glassThumb(
+                            backdrop = lensBackdrop,
+                            animation = animation,
+                            lens = style.lens,
+                            edge = style.edge,
+                            shadow = { progress ->
+                                Shadow(
+                                    radius = style.liftedShadowRadius,
+                                    offset = DpOffset(0.dp, style.liftedShadowOffsetY),
+                                    color = Color.Black.copy(alpha = (style.liftedShadowAlpha * progress).coerceIn(0f, 1f))
+                                )
+                            },
+                            // solidThumb is the whole resting thumb, so the lens draws nothing until it lifts.
+                            seeThroughAtRest = false,
+                            drawResting = {}
+                        )
                     )
                     .size(style.thumbWidth, style.thumbHeight)
                     .testTag(SwitchThumbTestTag)

@@ -3,6 +3,10 @@ package io.github.kizaki_r.liquidglass
 import android.os.Build
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
@@ -174,6 +178,19 @@ internal fun Modifier.solidThumb(
     val a = alpha(animation.pressProgress.coerceIn(0f, 1f))
     if (a <= 0f) return@drawWithContent
     scale(animation.stretchedScaleX, animation.stretchedScaleY) { draw(a) }
+}
+
+/**
+ * True from the first frame in which the thumb lifts, and from then on. A control inside a page builds its lens, and the
+ * recordings the lens shows, only then: at rest they draw nothing, yet they cost more to build than the rest of the
+ * control, all in the one frame in which a page full of controls opens.
+ */
+@Composable
+internal fun rememberLensNeeded(animation: DampedDragAnimation): Boolean {
+    val lifted by remember(animation) { derivedStateOf { animation.pressProgress > 0f } }
+    val once = remember { booleanArrayOf(false) }
+    if (lifted) once[0] = true
+    return once[0]
 }
 
 private inline fun <T> Float.ifLifted(block: (progress: Float) -> T): T? = if (this > 0f) block(this) else null
