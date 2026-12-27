@@ -4,6 +4,8 @@
 
 Jetpack Compose 的玻璃组件，主角是底部标签栏（以下称底栏）。按住选中胶囊时，它会变成一片玻璃透镜：浮起来，把底栏后面的画面模糊、折射，边缘带一圈很细的彩色边，还会随手指的速度微微变形。松手后停在最近的标签；单击则是胶囊滑向新的标签。滑动条、开关、分段控件、按钮和面板用的是同一种玻璃。
 
+[安装](#安装) · [快速上手](#快速上手) · [其他组件](#其他组件) · [触摸、键盘与无障碍](#触摸键盘与无障碍) · [调整外观](#调整外观) · [所有参数](#所有参数) · [旧版 Android](#旧版-android) · [限制](#限制) · [更新记录](CHANGELOG.md)（英文）
+
 ![拖着胶囊滑过底栏，再点一下标签](docs/images/drag.gif)
 
 ![按住胶囊时的四种样子](docs/images/styles.png)
@@ -14,21 +16,21 @@ Jetpack Compose 的玻璃组件，主角是底部标签栏（以下称底栏）�
 
 | 组件 | 是什么 | 放哪里 |
 |---|---|---|
-| `LiquidGlassTabBar`、`LiquidGlassTab` | 有拖动透镜的底栏，以及其中一格标签 | Scaffold 的 `bar` 区 |
-| `LiquidGlassScaffold` | 包住你的画面并录下来，让上面的玻璃有东西可以弯折 | 画面最外层 |
-| `LiquidGlassSlider` | 滑动条，可以连续，也可以有停靠点 | 页面里 |
-| `LiquidGlassSwitch` | 开关 | 页面里 |
-| `LiquidGlassSegmentedControl` | 一排 2 到 5 个左右的选项 | 页面里，或放进 `bar` 区浮起来 |
-| `LiquidGlassButton`、`LiquidGlassIconButton` | 放文字的胶囊按钮、放图标的圆形按钮 | `bar` 区；放在页面里是平面填充 |
-| `LiquidGlassSurface` | 固定不动的面板，给浮起的一小组内容用，例如播放栏 | `bar` 区 |
+| [`LiquidGlassTabBar`](#快速上手)、`LiquidGlassTab` | 有拖动透镜的底栏，以及其中一格标签 | Scaffold 的 `bar` 区 |
+| [`LiquidGlassScaffold`](#快速上手) | 包住你的画面并录下来，让上面的玻璃有东西可以弯折 | 画面最外层 |
+| [`LiquidGlassSlider`](#放在页面里) | 滑动条，可以连续，也可以有停靠点 | 页面里 |
+| [`LiquidGlassSwitch`](#放在页面里) | 开关 | 页面里 |
+| [`LiquidGlassSegmentedControl`](#放在页面里) | 一排 2 到 5 个左右的选项 | 页面里，或放进 `bar` 区浮起来 |
+| [`LiquidGlassButton`](#浮在页面上)、`LiquidGlassIconButton` | 放文字的胶囊按钮、放图标的圆形按钮 | `bar` 区；放在页面里是平面填充 |
+| [`LiquidGlassSurface`](#浮在页面上) | 固定不动的面板，给浮起的一小组内容用，例如播放栏 | `bar` 区 |
 
 ![按住中的开关、滑动条和分段控件，加上两个按钮，浅色和深色](docs/images/controls.png)
 
 图里的开关、滑动条和分段控件都正被按住，松开时是实心的。按钮放在页面里，所以是平的。这张图来自同一个 app 和模拟器。
 
-每个组件都有自己的样式，里面是大小、颜色、折射和弹簧的数值。[可以调整哪些](#可以调整哪些)列出每个组件有几项设置、管外观的哪一部分；底下的表格则是每一项的说明和默认值。
+除了 Scaffold 和单个标签，每个组件都有自己的样式，里面是大小、颜色、折射和弹簧的数值。[可以调整哪些](#可以调整哪些)列出每个组件有几项设置、管外观的哪一部分；底下的表格则是每一项的说明和默认值。
 
-透镜是用 AGSL 着色器画的，需要 Android 13（API 33）。
+透镜是用 AGSL 着色器画的，需要 Android 13（API 33）；[旧版 Android](#旧版-android) 的外观比较简单。
 
 ## 要求
 
@@ -36,7 +38,7 @@ Jetpack Compose 的玻璃组件，主角是底部标签栏（以下称底栏）�
 
 | | 版本 |
 |---|---|
-| Android | `minSdk` 24；透镜效果需要 API 33 以上；真机跑过 API 36 和 37，模拟器跑过 API 32 至 35 |
+| Android | `minSdk` 24；透镜效果需要 API 33 以上；`v0.4.0` 在 API 36（真机）和 API 33（模拟器）跑过，更早的版本另外跑过 API 37（真机）和 API 32、34、35（模拟器） |
 | Kotlin | 2.4.10 |
 | Compose | BOM 2026.09.00（Compose 1.12） |
 | Android Gradle Plugin | 9.2.1 |
@@ -80,6 +82,15 @@ dependencies {
 }
 ```
 
+### 从 0.3.0 升级
+
+- 删掉 `LiquidGlassTab` 的 `onClick` 参数。旧写法还能编译，行为不变，只会出现弃用警告。
+- 用户自己选标签时才会调用 `onTabSelected`，应用自己改 `selectedIndex` 时不再调用。如果你靠后者做事，请把那段移到改索引的地方。
+- `onTabSelected` 之后 `selectedIndex` 没有变，胶囊大约半秒后会自己回去；以前会停在被拒绝的标签上。
+- Android 11 及以下，底栏默认的不透明度是 95%；以前浅色是 80%、深色是 90%。
+
+其他改动见[更新记录](CHANGELOG.md)（英文）。
+
 ## 快速上手
 
 ```kotlin
@@ -117,11 +128,18 @@ fun App() {
 }
 ```
 
-要 import 的是 `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`、`LiquidGlassTabBar` 和 `LiquidGlassTab`。示例用 Material 3 的 `Icon`，图标来自 `androidx.compose.material:material-icons-core`；Material 3 不会把这个包对外提供，照抄示例就要自己加上。标签里放任何 composable 都可以。每个标签会告诉无障碍服务自己有没有被选中，名称则取自你放进去的 `contentDescription` 或文字。无障碍服务触发的点击同样走 `onTabSelected`，标签不用另外写点击处理。
+库里的东西都在 `io.github.kizaki_r.liquidglass` 这个包里，这个示例要 import 其中的 `LiquidGlassScaffold`、`LiquidGlassTabBar` 和 `LiquidGlassTab`。示例用 Material 3 的 `Icon`，图标来自 `androidx.compose.material:material-icons-core`；Material 3 不会把这个包对外提供，照抄示例就要自己加上。标签里放任何 composable 都可以。每个标签会告诉无障碍服务自己有没有被选中，名称则取自你放进去的 `contentDescription` 或文字。无障碍服务触发的点击同样走 `onTabSelected`，标签不用另外写点击处理。
 
-Scaffold 会把你的画面录下来，让底栏有东西可以折射，整个设置就是这一层包装。另外有两条规则。真正的画面要放在 Scaffold 的内容里，而且要延伸到底栏后面，画面若在底栏上方就结束，玻璃就没有东西可以弯折。底栏则放在 `bar` 区，不要放进内容里，否则它会折射到自己。
+Scaffold 会把你的画面录下来，让底栏有东西可以折射，整个设置就是这一层包装。另外有两条规则。真正的画面要放在 Scaffold 的内容里，而且要延伸到底栏后面，画面若在底栏上方就结束，玻璃就没有东西可以弯折。底栏则要放在 `bar` 区；放进内容里，它找不到录下来的画面，会直接报错停止，错误信息会写明原因。
 
 `tabsCount` 是底栏里的格数。每一格都要有 `Modifier.weight(1f)`，`LiquidGlassTab` 已经加好了。
+
+### 对话框、缩放与背景
+
+- 对话框、弹出窗口、底部面板都是独立的窗口，录下来的画面在那里对不准。要在里面用玻璃，就在那个窗口里再放一个 `LiquidGlassScaffold`。
+- 不要单独缩放底栏（例如用 `Modifier.scale`），否则玻璃里的画面会和页面错开。请让整个 Scaffold 一起动，或用 offset 移动底栏。
+- 画面没有自己画背景的地方，玻璃会用主题的窗口背景。那里实际透出的如果是别的颜色，就把它传给 `backgroundColor`。
+- 如果布局是自己搭的、自己传 `backdrop`，不要在它录制的内容里使用它，否则应用会在原生代码里崩溃。
 
 ### 不是标签的中间按钮
 
@@ -194,6 +212,29 @@ fun Settings(darkTheme: Boolean) {
 }
 ```
 
+滑动条也可以从范围中间的某一点开始填充，并在手指松开时通知你。分段里可以放图标或任何内容：
+
+```kotlin
+var balance by remember { mutableFloatStateOf(0f) }
+LiquidGlassSlider(
+    value = balance,
+    onValueChange = { balance = it },
+    onValueChangeFinished = { /* 在这里存一次就好，不用每动一下就存 */ },
+    valueRange = -1f..1f,
+    neutralValue = 0f, // 从中间开始填充
+)
+
+var layout by remember { mutableIntStateOf(0) }
+LiquidGlassSegmentedControl(
+    selectedIndex = layout,
+    onSelectedIndexChange = { layout = it },
+    count = 2,
+) { index ->
+    if (index == 0) Icon(Icons.Outlined.Home, contentDescription = "首页", tint = tint)
+    else Icon(Icons.Outlined.Place, contentDescription = "附近", tint = tint)
+}
+```
+
 一切以你的状态为准。在回调里不改状态，滑动条的滑块会留在原位，另外两个大约半秒后自己回去。
 
 ### 浮在页面上
@@ -218,7 +259,24 @@ LiquidGlassScaffold(
 ) { MyScreen(0) }
 ```
 
-玻璃上不叠玻璃，所以像这样放在面板上的按钮是平的。想突出某一个操作，就给那个按钮 `tint`。分段控件放进这一区也会浮起来，轨道变成磨砂玻璃。
+玻璃上不叠玻璃，所以像这样放在面板上的按钮是平的。分段控件放进这一区也会浮起来，轨道变成磨砂玻璃。想突出某一个操作，就给那个按钮 `tint`：
+
+```kotlin
+LiquidGlassButton(onClick = { /* 保存 */ }, tint = Color(0xFF1668E3)) { Text("保存", color = Color.White) }
+```
+
+## 触摸、键盘与无障碍
+
+| 组件 | 触摸 | 键盘 | 无障碍角色 |
+|---|---|---|---|
+| 底栏 | 点标签，或按住底栏拖动，胶囊停在最近的标签 | 还不支持 | 标签，并报告是否选中 |
+| 滑动条 | 拖滑块、在轨道上横向拖，或点轨道 | 左右键：一个停靠点，没设 `steps` 时是 1%；Page Up／Down：10%，一个停靠点比较大时就走一个；Home／End | 范围内的数值，可以由服务设置 |
+| 开关 | 点、拖或快速一拨 | Enter、空格键 | 开关 |
+| 分段控件 | 点，或按住横向拖 | 还不支持 | 单选按钮，并报告是否选中 |
+| 按钮 | 点；移到外面才松手就取消 | Enter、空格键 | 按钮 |
+| 玻璃面板 | 没有动作，但会挡住触摸，不让它传到后面的页面 | | |
+
+从滑动条、开关或分段控件上开始的纵向滑动，会滚动外面的页面。滑动条、开关和按钮取得键盘焦点时会画出一圈外框。图标要给 `contentDescription`，否则那个标签或按钮就没有名称。
 
 ## 示例 app
 
@@ -370,7 +428,7 @@ LiquidGlassSlider(value = volume, onValueChange = { volume = it }, darkTheme = d
 
 #### 尺寸与布局 (`metrics`)
 
-底栏和选中胶囊的大小与布局。
+底栏和选中胶囊的大小与布局。类是 `LiquidGlassMetrics`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -385,7 +443,7 @@ LiquidGlassSlider(value = volume, onValueChange = { volume = it }, darkTheme = d
 
 #### 底栏玻璃 (`panel`)
 
-底栏本身的磨砂玻璃，不含透镜。
+底栏本身的磨砂玻璃，不含透镜。类是 `LiquidGlassPanel`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -396,7 +454,7 @@ LiquidGlassSlider(value = volume, onValueChange = { volume = it }, darkTheme = d
 
 #### 透镜 (`lens`)
 
-浮起的透镜，也就是按住时的选中胶囊。
+浮起的透镜，也就是按住时的选中胶囊。类是 `LiquidGlassLens`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -414,7 +472,7 @@ LiquidGlassSlider(value = volume, onValueChange = { volume = it }, darkTheme = d
 
 #### 颜色 (`colors`)
 
-玻璃的颜色，以及随主题而不同的透明度。浅色与深色的默认值不同。
+玻璃的颜色，以及随主题而不同的透明度。浅色与深色的默认值不同。类是 `LiquidGlassColors`。
 
 | 参数 | 浅色 | 深色 | 作用 |
 |---|---|---|---|
@@ -426,9 +484,11 @@ LiquidGlassSlider(value = volume, onValueChange = { volume = it }, darkTheme = d
 
 API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一样）的 `panelColor` 不透明度改为 0.95。自己设置的颜色不套用这一点。
 
+`LiquidGlassDefaults.colors(darkTheme)` 返回这组颜色。`LiquidGlassColors` 本身没有默认值，请从这个函数开始，用 `copy` 改。
+
 #### 动画 (`motion`)
 
-动画的快慢和手感。每个弹簧都是 `SpringConfig(dampingRatio, stiffness)`：刚度越高越快，阻尼比小于 1 会过冲。
+动画的快慢和手感。每个弹簧都是 `SpringConfig(dampingRatio, stiffness)`：刚度越高越快，阻尼比小于 1 会过冲。类是 `LiquidGlassMotion`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -447,7 +507,7 @@ API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一�
 
 #### 边缘线 (`edge`)
 
-底栏和浮起的透镜边缘上的线。默认都关闭，`LiquidGlassDefaults.clearStyle` 会打开。
+底栏和浮起的透镜边缘上的线。默认都关闭，`LiquidGlassDefaults.clearStyle` 会打开。类是 `LiquidGlassEdge`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -459,7 +519,7 @@ API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一�
 
 #### 可读性 (`legibility`)
 
-标签文字和后方玻璃之间的最低对比度。默认关闭。Android 13 起在模糊之后逐像素应用；更旧的版本改为让底栏面板更不透明。
+标签文字和后方玻璃之间的最低对比度。默认关闭。Android 13 起在模糊之后逐像素应用；更旧的版本改为让底栏面板更不透明。类是 `LiquidGlassLegibility`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -570,6 +630,8 @@ API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一�
 | `liftedShadowColor` | `black` @ 0.18 | `black` @ 0.4 | 浮起透镜下方的阴影；它的透明度就是强度。 |
 | `disabledThumbColor` | `#F1F1F3` | `#7C7C82` | 滑动条禁用时的滑块。请用不透明的颜色：轨道在滑块下面是连续的。 |
 | `disabledAlpha` | `0.4f` | `0.4f` | 滑动条禁用时轨道和阴影的不透明度。 |
+
+`LiquidGlassDefaults.sliderColors(darkTheme)` 返回这组颜色。`LiquidGlassSliderColors` 本身没有默认值，请从这个函数开始，用 `copy` 改。
 
 ##### `LiquidGlassSliderStyle.motion` (`LiquidGlassMotion`)
 
@@ -1045,17 +1107,38 @@ npx skills add kizaki-R/LiquidGlassTabBar-Android -g
 
 滑动条、开关和分段控件用同一种透镜，看的是自己轨道的隐藏副本。透镜要到第一次触碰才建立，放了很多组件的页面打开时负担比较小。
 
+## 旧版 Android
+
+这个库从 Android 7（API 24）就能安装，组件和参数都一样，差别在玻璃的样子：
+
+| | Android 13 及以上 | Android 12（API 31、32） | Android 11 及以下 |
+|---|---|---|---|
+| 玻璃后面的模糊和饱和度 | 有 | 有 | 没有，改用不透明度 95% 的默认颜色 |
+| 透镜和面板边缘的弯折、彩色边 | 有 | 没有；胶囊或滑块照样浮起，只是单纯的半透明 | 没有 |
+| `legibility` | 逐像素套用 | 让整块面板更不透明 | 让整块面板更不透明 |
+
+这张表是照代码整理的。Android 12 只在 API 32 模拟器上，用更早版本的底栏跑过浅色和深色；更旧的 Android 都没跑过。
+
 ## 限制
 
-- 只支持 Android。透镜需要 API 33；API 32 会跳过透镜着色器，胶囊画成没有折射和彩边的半透明形状，这条路径只在模拟器跑过，浅色和深色主题都有；API 32 以下还没跑过。
-- 底栏在真机跑过两部手机：Android 16（API 36）和 Android 17（API 37）；另在 x86_64 模拟器跑过 API 32 至 35。模拟器是软件渲染，不能代表帧率。低端机型的性能没有测过，也没有计划测；目标机型若在意流畅度，请自行实测。
-- 其他组件在一部 Android 16（API 36）手机和 API 33 模拟器上跑过。
-- 动画顺不顺，请用 release 版判断；示例 app 的 debug 版几乎每次点击都会掉帧。同一部手机、120 Hz、release 版，点 30 次标签有 7 次掉帧，最长停 25 毫秒。多半发生在新页面要在一帧之内组好的时候，所以你自己的页面如果很重，胶囊会停得更久。
-- 分段控件还不能用键盘操作；`adaptedTo` 目前只有底栏能用。
+- 只支持 Android，透镜需要 API 33。
+- `v0.4.0` 在一部 Android 16（API 36）手机和 API 33 模拟器上跑过。更早版本的底栏，另外在一部 Android 17（API 37）手机和 API 32、34、35 模拟器上跑过。模拟器是软件渲染，不能代表帧率。低端机型的性能没有测过，也没有计划测；目标机型若在意流畅度，请自行实测。
+- 动画顺不顺，请用 release 版判断；示例 app 的 debug 版几乎每次点击都会掉帧。在那部 Android 16 手机上，120 Hz、release 版，点 30 次标签有 7 次掉帧，最长停 25 毫秒。多半发生在新页面要在一帧之内组好的时候，所以你自己的页面如果很重，胶囊会停得更久。
+- 底栏和分段控件还不能用键盘操作；`adaptedTo` 目前只有底栏能用。
 - 彩色边很细，内容里有锐利边缘的地方最容易看到，纯色背景上很淡。
-- 从右到左的布局在一部手机（API 37）和 API 33 模拟器跑过，只试了浅色主题。
+- 底栏从右到左的布局，用 `v0.3.0` 在一部手机（API 37）和 API 33 模拟器跑过，只试了浅色主题；其他组件没有这样跑过。
 - 选中状态是在一部手机和模拟器上，从无障碍信息读出来确认的；无障碍服务触发的点击只有 JVM 上的自动测试验证过。两者都还没用 TalkBack 实际听过。
 - 每格等宽、排成一行。徽标、文字标签之类的东西，放在你传进来的标签内容里。
+
+## 构建与测试
+
+```bash
+./gradlew :liquidglass:testDebugUnitTest :liquidglass:assembleRelease
+```
+
+测试用 Robolectric 在电脑上跑，不需要手机。其中一部分会和 `liquidglass/src/test/goldens` 里的图比对；刻意改了外观，就加上 `-Pgoldens=record` 重新生成。
+
+这里和 `docs/` 里的参数表是从源代码生成的。改了参数、默认值或它的注释之后，请执行 `python tools/gen_params.py`。推送到 `main` 或开 pull request 时，GitHub Actions 会跑测试并检查表格。
 
 ## 来源与许可
 

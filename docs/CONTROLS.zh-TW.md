@@ -92,6 +92,8 @@
 | `disabledThumbColor` | `#F1F1F3` | `#7C7C82` | 滑桿停用時的滑塊。請用不透明的顏色：軌道在滑塊底下是連續的。 |
 | `disabledAlpha` | `0.4f` | `0.4f` | 滑桿停用時軌道和陰影的不透明度。 |
 
+`LiquidGlassDefaults.sliderColors(darkTheme)` 回傳這組顏色。`LiquidGlassSliderColors` 本身沒有預設值，請從這個函式開始，用 `copy` 改。
+
 #### `LiquidGlassSliderStyle.motion` (`LiquidGlassMotion`)
 
 動畫時間：`tapSlide` 是滑向點擊位置的移動，`rubberBand` 是軌道彈回原位；浮起、放手、速度和果凍相關的值和底欄的作用相同。

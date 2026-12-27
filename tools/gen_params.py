@@ -570,6 +570,12 @@ PAGE = {
         "API %(api)s 以下無法模糊，所以預設配色（這裡和 `clearStyle` 都一樣）的 `panelColor` 不透明度改為 %(alpha)s。自己設定的顏色不套用這一點。",
         "API %(api)s 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一样）的 `panelColor` 不透明度改为 %(alpha)s。自己设置的颜色不套用这一点。",
     ),
+    "class": ("Class: `%s`.", "類別是 `%s`。", "类是 `%s`。"),
+    "colors_from": (
+        "`LiquidGlassDefaults.%s(darkTheme)` returns these colors. `%s` itself has no defaults, so start from that function and use `copy`.",
+        "`LiquidGlassDefaults.%s(darkTheme)` 回傳這組顏色。`%s` 本身沒有預設值，請從這個函式開始，用 `copy` 改。",
+        "`LiquidGlassDefaults.%s(darkTheme)` 返回这组颜色。`%s` 本身没有默认值，请从这个函数开始，用 `copy` 改。",
+    ),
     "others": (
         "The other components are in [CONTROLS.md](CONTROLS.md). [System settings](#system-settings) are at the end of this page.",
         "其他元件在 [CONTROLS.zh-TW.md](CONTROLS.zh-TW.md)。[系統設定](#系統設定)在本頁最後。",
@@ -1015,11 +1021,12 @@ def body(lang, parsed, level):
         out += ["%s`%s`" % (sub, fn), ""] + table(head3, rows)
     out += [h + "`LiquidGlassStyle`", "", t("groups_intro").format(groups=group_count(lang), n=sum(len(f) for f in classes.values())), ""]
     for cname, key, _ in GROUPS:
-        out += ["%s%s (`%s`)" % (sub, TITLES[lang][key], key), "", GROUP_INTRO[key][i], ""]
+        intro = "%s%s%s" % (GROUP_INTRO[key][i], " " if lang == "en" else "", PAGE["class"][i] % cname)
+        out += ["%s%s (`%s`)" % (sub, TITLES[lang][key], key), "", intro, ""]
         desc = lambda name, doc: doc if lang == "en" else ZH["%s.%s" % (key, name)][i - 1]
         if key == "colors":
             out += table(head4, [("`%s`" % n, value(n, light[n]), value(n, dark[n]), desc(n, doc)) for n, _, _, doc in classes[key]])
-            out += [PAGE["opaque_note"][i] % opaque(), ""]
+            out += [PAGE["opaque_note"][i] % opaque(), "", PAGE["colors_from"][i] % ("colors", cname), ""]
         else:
             out += table(head3, [("`%s`" % n, pretty(default), desc(n, doc)) for n, _, default, doc in classes[key]])
     out += [h + t("clear"), "", t("clear_intro"), ""]
@@ -1202,6 +1209,10 @@ def component_section(lang, texts, names, style, defaults, paragraphs):
             used = used_fields(first.file, name, kind)
         out += table(*field_rows(lang, texts, style, name, kind, group, used))
         unused = [n for n in every if n not in used]
+        maker = {"LiquidGlassSliderColors": "sliderColors"}.get(kind)
+        if maker:
+            need(overloads(maker), "LiquidGlassDefaults.%s is gone" % maker)
+            out += [page("colors_from") % (maker, kind), ""]
         if unused:
             joined = (", " if lang == "en" else "、").join("`%s`" % n for n in unused)
             out += [page("no_effect") % joined, ""]

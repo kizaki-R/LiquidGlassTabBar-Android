@@ -60,7 +60,7 @@ The seven groups below make up `LiquidGlassStyle`, 47 fields in all. Lengths are
 
 ### Metrics (`metrics`)
 
-Size and layout of the bar and the selection pill.
+Size and layout of the bar and the selection pill. Class: `LiquidGlassMetrics`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -75,7 +75,7 @@ Size and layout of the bar and the selection pill.
 
 ### Panel (`panel`)
 
-The frosted glass of the bar itself, not the lens.
+The frosted glass of the bar itself, not the lens. Class: `LiquidGlassPanel`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -86,7 +86,7 @@ The frosted glass of the bar itself, not the lens.
 
 ### Lens (`lens`)
 
-The lifted lens: the selection pill while it is pressed.
+The lifted lens: the selection pill while it is pressed. Class: `LiquidGlassLens`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -104,7 +104,7 @@ The lifted lens: the selection pill while it is pressed.
 
 ### Colors (`colors`)
 
-Colors and the theme-dependent opacity of the glass. The defaults differ for light and dark.
+Colors and the theme-dependent opacity of the glass. The defaults differ for light and dark. Class: `LiquidGlassColors`.
 
 | Parameter | Light | Dark | What it does |
 |---|---|---|---|
@@ -116,9 +116,11 @@ Colors and the theme-dependent opacity of the glass. The defaults differ for lig
 
 In the default colors (here and in `clearStyle`), `panelColor` gets 0.95 opacity below API 31, where nothing can be blurred. A color you set yourself does not get this.
 
+`LiquidGlassDefaults.colors(darkTheme)` returns these colors. `LiquidGlassColors` itself has no defaults, so start from that function and use `copy`.
+
 ### Motion (`motion`)
 
-Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher stiffness is faster, a damping ratio below 1 overshoots.
+Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher stiffness is faster, a damping ratio below 1 overshoots. Class: `LiquidGlassMotion`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -137,7 +139,7 @@ Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher
 
 ### Edge lines (`edge`)
 
-Lines along the edge of the bar and of the lifted lens. Both are off by default; `LiquidGlassDefaults.clearStyle` turns them on.
+Lines along the edge of the bar and of the lifted lens. Both are off by default; `LiquidGlassDefaults.clearStyle` turns them on. Class: `LiquidGlassEdge`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -149,7 +151,7 @@ Lines along the edge of the bar and of the lifted lens. Both are off by default;
 
 ### Legibility (`legibility`)
 
-A minimum contrast between the tab labels and the glass behind them. Off by default. From Android 13 it is applied pixel by pixel after the blur; below that the panel is made more opaque.
+A minimum contrast between the tab labels and the glass behind them. Off by default. From Android 13 it is applied pixel by pixel after the blur; below that the panel is made more opaque. Class: `LiquidGlassLegibility`.
 
 | Parameter | Default | What it does |
 |---|---|---|

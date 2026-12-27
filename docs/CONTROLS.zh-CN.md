@@ -92,6 +92,8 @@
 | `disabledThumbColor` | `#F1F1F3` | `#7C7C82` | 滑动条禁用时的滑块。请用不透明的颜色：轨道在滑块下面是连续的。 |
 | `disabledAlpha` | `0.4f` | `0.4f` | 滑动条禁用时轨道和阴影的不透明度。 |
 
+`LiquidGlassDefaults.sliderColors(darkTheme)` 返回这组颜色。`LiquidGlassSliderColors` 本身没有默认值，请从这个函数开始，用 `copy` 改。
+
 #### `LiquidGlassSliderStyle.motion` (`LiquidGlassMotion`)
 
 动画时间：`tapSlide` 是滑向点击位置的移动，`rubberBand` 是轨道弹回原位；浮起、放手、速度和果冻相关的值和底栏的作用相同。

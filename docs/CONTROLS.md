@@ -92,6 +92,8 @@ Colors for the theme.
 | `disabledThumbColor` | `#F1F1F3` | `#7C7C82` | The thumb when the slider is disabled. Keep it opaque: the track runs on under the thumb. |
 | `disabledAlpha` | `0.4f` | `0.4f` | Opacity of the track and the shadow when the slider is disabled. |
 
+`LiquidGlassDefaults.sliderColors(darkTheme)` returns these colors. `LiquidGlassSliderColors` itself has no defaults, so start from that function and use `copy`.
+
 #### `LiquidGlassSliderStyle.motion` (`LiquidGlassMotion`)
 
 Timing: `tapSlide` is the glide to a tapped spot, `rubberBand` the track settling back; the lift, release, velocity and jelly values work as in the tab bar.

@@ -4,6 +4,8 @@ English · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md)
 
 Glass components for Jetpack Compose. The main one is a bottom tab bar in which the selected pill becomes a glass lens while you press it. Hold the pill and it lifts, blurs and bends whatever is behind the bar, gets a thin color fringe along its rim, and changes shape a little with the speed of your finger. Let go and it settles on the nearest tab. A plain tap makes the pill glide across to the new tab. A slider, a switch, a segmented control, buttons and a panel share the same glass.
 
+[Install](#install) · [Quick start](#quick-start) · [The other components](#the-other-components) · [Touch, keyboard and accessibility](#touch-keyboard-and-accessibility) · [Changing the look](#changing-the-look) · [All parameters](#all-parameters) · [Older Android versions](#older-android-versions) · [Limits](#limits) · [Changelog](CHANGELOG.md)
+
 ![Dragging the pill across the bar, then tapping a tab](docs/images/drag.gif)
 
 ![The bar with the pill held, in four versions](docs/images/styles.png)
@@ -14,21 +16,21 @@ Top row light, bottom row dark; the default style on the left, `clearStyle` on t
 
 | Component | What it is | Where it goes |
 |---|---|---|
-| `LiquidGlassTabBar`, `LiquidGlassTab` | The bottom bar with the draggable lens, and one tab in it | `bar` slot of the scaffold |
-| `LiquidGlassScaffold` | Wraps your screen and records it, so that the glass over it has something to bend | around the screen |
-| `LiquidGlassSlider` | A slider, continuous or with stops | in a page |
-| `LiquidGlassSwitch` | An on / off switch | in a page |
-| `LiquidGlassSegmentedControl` | A row of 2 to about 5 choices | in a page, or floating in the `bar` slot |
-| `LiquidGlassButton`, `LiquidGlassIconButton` | A capsule button for a label, a round one for an icon | `bar` slot; in a page it is a flat fill |
-| `LiquidGlassSurface` | A still panel for a small floating group, such as a player bar | `bar` slot |
+| [`LiquidGlassTabBar`](#quick-start), `LiquidGlassTab` | The bottom bar with the draggable lens, and one tab in it | `bar` slot of the scaffold |
+| [`LiquidGlassScaffold`](#quick-start) | Wraps your screen and records it, so that the glass over it has something to bend | around the screen |
+| [`LiquidGlassSlider`](#in-a-page) | A slider, continuous or with stops | in a page |
+| [`LiquidGlassSwitch`](#in-a-page) | An on / off switch | in a page |
+| [`LiquidGlassSegmentedControl`](#in-a-page) | A row of 2 to about 5 choices | in a page, or floating in the `bar` slot |
+| [`LiquidGlassButton`](#floating-over-the-page), `LiquidGlassIconButton` | A capsule button for a label, a round one for an icon | `bar` slot; in a page it is a flat fill |
+| [`LiquidGlassSurface`](#floating-over-the-page) | A still panel for a small floating group, such as a player bar | `bar` slot |
 
 ![Switch, slider and segmented control while held, and two buttons, in light and dark](docs/images/controls.png)
 
 The switch, the slider and the segmented control are held in this picture; at rest they are solid. The buttons are in a page, so they are flat. It comes from the same app and emulator.
 
-Each component has a style with its sizes, colors, refraction and springs. [What you can adjust](#what-you-can-adjust) lists how many settings there are and which part of the look they cover; the tables under it have every one, with its default.
+Every component except the scaffold and the single tab has a style with its sizes, colors, refraction and springs. [What you can adjust](#what-you-can-adjust) lists how many settings there are and which part of the look they cover; the tables under it have every one, with its default.
 
-The lens is drawn by an AGSL shader, so it needs Android 13 (API 33).
+The lens is drawn by an AGSL shader, so it needs Android 13 (API 33). [Older versions](#older-android-versions) get a simpler look.
 
 ## Requirements
 
@@ -36,7 +38,7 @@ This is what the library was built and run with. No older tool version has been 
 
 | | Version |
 |---|---|
-| Android | `minSdk` 24, lens effect on API 33+; run on API 36 and 37 (phones) and API 32 to 35 (emulator) |
+| Android | `minSdk` 24, lens effect on API 33+; `v0.4.0` was run on API 36 (phone) and API 33 (emulator), earlier versions also on API 37 (phone) and API 32, 34 and 35 (emulator) |
 | Kotlin | 2.4.10 |
 | Compose | BOM 2026.09.00 (Compose 1.12) |
 | Android Gradle Plugin | 9.2.1 |
@@ -80,6 +82,15 @@ dependencies {
 }
 ```
 
+### Updating from 0.3.0
+
+- Delete the `onClick` argument of `LiquidGlassTab`. The old form still compiles, with a deprecation warning, and works as before.
+- `onTabSelected` is called only when the user picks a tab. It is no longer called when your app changes `selectedIndex` itself; if you relied on that, move the work to where you change the index.
+- If `selectedIndex` does not change after `onTabSelected`, the pill goes back after about half a second. It used to stay on the refused tab.
+- Below Android 12 the default bar is 95% opaque. It was 80% in the light style and 90% in the dark one.
+
+The [changelog](CHANGELOG.md) has the rest.
+
 ## Quick start
 
 ```kotlin
@@ -117,11 +128,18 @@ fun App() {
 }
 ```
 
-The imports are `io.github.kizaki_r.liquidglass.LiquidGlassScaffold`, `LiquidGlassTabBar` and `LiquidGlassTab`. The example uses Material 3's `Icon` and the icons from `androidx.compose.material:material-icons-core`; Material 3 does not expose that artifact, so add it if you copy the example. Any composable can sit inside a tab. Each tab tells accessibility services whether it is the selected one; its name comes from the `contentDescription` or text you put in it. A click from such a service goes through `onTabSelected` too, so a tab needs no click handler.
+Everything in the library is in the package `io.github.kizaki_r.liquidglass`; this example imports `LiquidGlassScaffold`, `LiquidGlassTabBar` and `LiquidGlassTab` from it. The example uses Material 3's `Icon` and the icons from `androidx.compose.material:material-icons-core`; Material 3 does not expose that artifact, so add it if you copy the example. Any composable can sit inside a tab. Each tab tells accessibility services whether it is the selected one; its name comes from the `contentDescription` or text you put in it. A click from such a service goes through `onTabSelected` too, so a tab needs no click handler.
 
-The scaffold records your screen so the bar has something to refract; that one wrapper is the whole setup. Two rules go with it. Put your real screen in the scaffold's content and let it run under the bar, because a screen that stops above the bar leaves the glass nothing to bend. And keep the bar in the `bar` slot, outside the content, or it would refract itself.
+The scaffold records your screen so the bar has something to refract; that one wrapper is the whole setup. Two rules go with it. Put your real screen in the scaffold's content and let it run under the bar, because a screen that stops above the bar leaves the glass nothing to bend. And keep the bar in the `bar` slot: inside the content it finds no recording to use, and stops with an error that says so.
 
 `tabsCount` is the number of slots in the bar. Each slot must take `Modifier.weight(1f)`, which `LiquidGlassTab` already does.
+
+### Dialogs, scaling and backgrounds
+
+- A dialog, popup or bottom sheet is a window of its own, where the recording does not line up. For glass in there, put another `LiquidGlassScaffold` inside that window.
+- Do not scale the bar alone, for example with `Modifier.scale`: what it shows would no longer line up with the page. Animate the whole scaffold, or move the bar with an offset.
+- Where your screen draws no background, the glass shows the theme's window background. If something else shows through there, pass its color as `backgroundColor`.
+- If you build the layout by hand and pass `backdrop` yourself, never use a backdrop inside the content it records. The app crashes in native code.
 
 ### A center button that is not a tab
 
@@ -194,6 +212,29 @@ fun Settings(darkTheme: Boolean) {
 }
 ```
 
+A slider can also fill from a point inside its range, and tell you when the finger lifts. A segment can hold an icon or anything else:
+
+```kotlin
+var balance by remember { mutableFloatStateOf(0f) }
+LiquidGlassSlider(
+    value = balance,
+    onValueChange = { balance = it },
+    onValueChangeFinished = { /* save the value once, not on every move */ },
+    valueRange = -1f..1f,
+    neutralValue = 0f, // the fill starts in the middle
+)
+
+var layout by remember { mutableIntStateOf(0) }
+LiquidGlassSegmentedControl(
+    selectedIndex = layout,
+    onSelectedIndexChange = { layout = it },
+    count = 2,
+) { index ->
+    if (index == 0) Icon(Icons.Outlined.Home, contentDescription = "Home", tint = tint)
+    else Icon(Icons.Outlined.Place, contentDescription = "Nearby", tint = tint)
+}
+```
+
 Your state decides. If you do not change it in the callback, the slider's thumb stays where it was, and the other two go back after about half a second.
 
 ### Floating over the page
@@ -218,7 +259,24 @@ LiquidGlassScaffold(
 ) { MyScreen(0) }
 ```
 
-There is no glass on glass: a button on a panel, like this one, is flat. For the one action that should stand out, give the button a `tint`. A segmented control in this slot floats too, with a frosted track.
+There is no glass on glass: a button on a panel, like this one, is flat. A segmented control in this slot floats too, with a frosted track. For the one action that should stand out, give the button a `tint`:
+
+```kotlin
+LiquidGlassButton(onClick = { /* save */ }, tint = Color(0xFF1668E3)) { Text("Save", color = Color.White) }
+```
+
+## Touch, keyboard and accessibility
+
+| Component | Touch | Keyboard | Accessibility role |
+|---|---|---|---|
+| Tab bar | tap a tab, or press the bar and drag; the pill settles on the nearest tab | not yet | tab, selected or not |
+| Slider | drag the thumb, drag sideways on the track, or tap it | left / right: one step, or 1% without `steps`; Page Up / Down: 10%, or one step if that is more; Home / End | a value in a range, which the service can set |
+| Switch | tap, drag or flick | Enter, Space | switch |
+| Segmented control | tap, or hold and drag sideways | not yet | radio button, selected or not |
+| Buttons | tap; letting go outside cancels | Enter, Space | button |
+| Surface | does nothing, but keeps touches from the page behind | | |
+
+A vertical swipe that starts on the slider, the switch or the segmented control scrolls the page around it. The slider, the switch and the buttons draw a ring while they have keyboard focus. Icons need a `contentDescription`, or a tab or button has no name.
 
 ## Sample app
 
@@ -370,7 +428,7 @@ The seven groups below make up `LiquidGlassStyle`, 47 fields in all. Lengths are
 
 #### Metrics (`metrics`)
 
-Size and layout of the bar and the selection pill.
+Size and layout of the bar and the selection pill. Class: `LiquidGlassMetrics`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -385,7 +443,7 @@ Size and layout of the bar and the selection pill.
 
 #### Panel (`panel`)
 
-The frosted glass of the bar itself, not the lens.
+The frosted glass of the bar itself, not the lens. Class: `LiquidGlassPanel`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -396,7 +454,7 @@ The frosted glass of the bar itself, not the lens.
 
 #### Lens (`lens`)
 
-The lifted lens: the selection pill while it is pressed.
+The lifted lens: the selection pill while it is pressed. Class: `LiquidGlassLens`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -414,7 +472,7 @@ The lifted lens: the selection pill while it is pressed.
 
 #### Colors (`colors`)
 
-Colors and the theme-dependent opacity of the glass. The defaults differ for light and dark.
+Colors and the theme-dependent opacity of the glass. The defaults differ for light and dark. Class: `LiquidGlassColors`.
 
 | Parameter | Light | Dark | What it does |
 |---|---|---|---|
@@ -426,9 +484,11 @@ Colors and the theme-dependent opacity of the glass. The defaults differ for lig
 
 In the default colors (here and in `clearStyle`), `panelColor` gets 0.95 opacity below API 31, where nothing can be blurred. A color you set yourself does not get this.
 
+`LiquidGlassDefaults.colors(darkTheme)` returns these colors. `LiquidGlassColors` itself has no defaults, so start from that function and use `copy`.
+
 #### Motion (`motion`)
 
-Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher stiffness is faster, a damping ratio below 1 overshoots.
+Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher stiffness is faster, a damping ratio below 1 overshoots. Class: `LiquidGlassMotion`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -447,7 +507,7 @@ Timing and feel. Every spring is `SpringConfig(dampingRatio, stiffness)`: higher
 
 #### Edge lines (`edge`)
 
-Lines along the edge of the bar and of the lifted lens. Both are off by default; `LiquidGlassDefaults.clearStyle` turns them on.
+Lines along the edge of the bar and of the lifted lens. Both are off by default; `LiquidGlassDefaults.clearStyle` turns them on. Class: `LiquidGlassEdge`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -459,7 +519,7 @@ Lines along the edge of the bar and of the lifted lens. Both are off by default;
 
 #### Legibility (`legibility`)
 
-A minimum contrast between the tab labels and the glass behind them. Off by default. From Android 13 it is applied pixel by pixel after the blur; below that the panel is made more opaque.
+A minimum contrast between the tab labels and the glass behind them. Off by default. From Android 13 it is applied pixel by pixel after the blur; below that the panel is made more opaque. Class: `LiquidGlassLegibility`.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -570,6 +630,8 @@ Colors for the theme.
 | `liftedShadowColor` | `black` @ 0.18 | `black` @ 0.4 | Shadow under the lifted lens; its alpha is the strength. |
 | `disabledThumbColor` | `#F1F1F3` | `#7C7C82` | The thumb when the slider is disabled. Keep it opaque: the track runs on under the thumb. |
 | `disabledAlpha` | `0.4f` | `0.4f` | Opacity of the track and the shadow when the slider is disabled. |
+
+`LiquidGlassDefaults.sliderColors(darkTheme)` returns these colors. `LiquidGlassSliderColors` itself has no defaults, so start from that function and use `copy`.
 
 ##### `LiquidGlassSliderStyle.motion` (`LiquidGlassMotion`)
 
@@ -1045,17 +1107,38 @@ The color fringe has its own width and strength in the shader and no longer depe
 
 The slider, the switch and the segmented control use the same lens over a hidden copy of their own track. They build it at the first touch, which makes a page full of them cheaper to open.
 
+## Older Android versions
+
+The library installs from Android 7 (API 24), with the same components and parameters. Only the glass looks different:
+
+| | Android 13 and later | Android 12 (API 31, 32) | Before Android 12 |
+|---|---|---|---|
+| Blur and saturation behind the glass | yes | yes | no; the default colors are 95% opaque instead |
+| Bent rim and color fringe, on the lens and on panels | yes | no; the pill or thumb still lifts, as a plain translucent one | no |
+| `legibility` | applied pixel by pixel | makes the whole panel more opaque | makes the whole panel more opaque |
+
+The table comes from reading the code. Android 12 was run on an API 32 emulator only, with the tab bar of earlier versions, in light and dark; nothing older has been run.
+
 ## Limits
 
-- Android only. The lens needs API 33. On API 32 the code skips the lens shader and the pill is drawn as a plain translucent capsule without refraction or color fringe; that was run on an emulator in the light and dark themes. Below API 32 has not been run.
-- The tab bar was run on two phones, Android 16 (API 36) and Android 17 (API 37), and on x86_64 emulators for API 32 to 35. The emulators use software rendering, so they say nothing about frame rate. Performance on low-end devices has not been measured and no measurement is planned; if frame rate matters on your target devices, test there.
-- The other components were run on one phone with Android 16 (API 36) and on an API 33 emulator.
-- Judge the motion in a release build; debug builds of the sample skipped frames on nearly every tap. In the release build, on that phone at 120 Hz, 7 of 30 taps on tabs did, with gaps of up to 25 ms. Most of them come when a new page is put together in a single frame, so a heavy page of your own can hold the pill up for longer.
-- The segmented control cannot be operated with a keyboard yet, and `adaptedTo` is only there for the tab bar.
+- Android only, and the lens needs API 33.
+- `v0.4.0` was run on one phone with Android 16 (API 36) and on an API 33 emulator. The tab bar of earlier versions was also run on a phone with Android 17 (API 37) and on emulators for API 32, 34 and 35. The emulators use software rendering, so they say nothing about frame rate. Performance on low-end devices has not been measured and no measurement is planned; if frame rate matters on your target devices, test there.
+- Judge the motion in a release build; debug builds of the sample skipped frames on nearly every tap. In the release build, on the Android 16 phone at 120 Hz, 7 of 30 taps on tabs did, with gaps of up to 25 ms. Most of them come when a new page is put together in a single frame, so a heavy page of your own can hold the pill up for longer.
+- The tab bar and the segmented control cannot be operated with a keyboard yet, and `adaptedTo` is only there for the tab bar.
 - The fringe is thin, and is easiest to see where the rim crosses a sharp edge in the content. Over flat color it is faint.
-- Right-to-left layouts were run on one phone (API 37) and an API 33 emulator, in the light theme only.
+- The tab bar in a right-to-left layout was run on one phone (API 37) and an API 33 emulator, with `v0.3.0` and in the light theme only. The other components have not been run that way.
 - The selected state was read from the accessibility tree on a phone and an emulator. Clicks from an accessibility service are covered by tests on the JVM only. Neither has been tried with TalkBack speaking.
 - Equal-width slots in one row. Badges, labels and similar belong in the tab content you pass in.
+
+## Building and testing
+
+```bash
+./gradlew :liquidglass:testDebugUnitTest :liquidglass:assembleRelease
+```
+
+The tests run on the JVM with Robolectric, so they need no device. Some compare pictures with the ones in `liquidglass/src/test/goldens`; after an intended change of the look, add `-Pgoldens=record` to write them anew.
+
+The parameter tables here and in `docs/` come from the source code. After changing a parameter, a default or its comment, run `python tools/gen_params.py`. GitHub Actions runs the tests and checks the tables on every push to `main` and on pull requests.
 
 ## Credits and license
 

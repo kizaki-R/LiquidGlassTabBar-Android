@@ -60,7 +60,7 @@
 
 ### 尺寸与布局 (`metrics`)
 
-底栏和选中胶囊的大小与布局。
+底栏和选中胶囊的大小与布局。类是 `LiquidGlassMetrics`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -75,7 +75,7 @@
 
 ### 底栏玻璃 (`panel`)
 
-底栏本身的磨砂玻璃，不含透镜。
+底栏本身的磨砂玻璃，不含透镜。类是 `LiquidGlassPanel`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -86,7 +86,7 @@
 
 ### 透镜 (`lens`)
 
-浮起的透镜，也就是按住时的选中胶囊。
+浮起的透镜，也就是按住时的选中胶囊。类是 `LiquidGlassLens`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -104,7 +104,7 @@
 
 ### 颜色 (`colors`)
 
-玻璃的颜色，以及随主题而不同的透明度。浅色与深色的默认值不同。
+玻璃的颜色，以及随主题而不同的透明度。浅色与深色的默认值不同。类是 `LiquidGlassColors`。
 
 | 参数 | 浅色 | 深色 | 作用 |
 |---|---|---|---|
@@ -116,9 +116,11 @@
 
 API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一样）的 `panelColor` 不透明度改为 0.95。自己设置的颜色不套用这一点。
 
+`LiquidGlassDefaults.colors(darkTheme)` 返回这组颜色。`LiquidGlassColors` 本身没有默认值，请从这个函数开始，用 `copy` 改。
+
 ### 动画 (`motion`)
 
-动画的快慢和手感。每个弹簧都是 `SpringConfig(dampingRatio, stiffness)`：刚度越高越快，阻尼比小于 1 会过冲。
+动画的快慢和手感。每个弹簧都是 `SpringConfig(dampingRatio, stiffness)`：刚度越高越快，阻尼比小于 1 会过冲。类是 `LiquidGlassMotion`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -137,7 +139,7 @@ API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一�
 
 ### 边缘线 (`edge`)
 
-底栏和浮起的透镜边缘上的线。默认都关闭，`LiquidGlassDefaults.clearStyle` 会打开。
+底栏和浮起的透镜边缘上的线。默认都关闭，`LiquidGlassDefaults.clearStyle` 会打开。类是 `LiquidGlassEdge`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
@@ -149,7 +151,7 @@ API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一�
 
 ### 可读性 (`legibility`)
 
-标签文字和后方玻璃之间的最低对比度。默认关闭。Android 13 起在模糊之后逐像素应用；更旧的版本改为让底栏面板更不透明。
+标签文字和后方玻璃之间的最低对比度。默认关闭。Android 13 起在模糊之后逐像素应用；更旧的版本改为让底栏面板更不透明。类是 `LiquidGlassLegibility`。
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|

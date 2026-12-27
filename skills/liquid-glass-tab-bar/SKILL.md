@@ -11,7 +11,7 @@ Read `README.md` for the full picture, `docs/PARAMETERS.md` for every parameter 
 
 ## Before you start
 
-Check the project, because the library was built and run only with these versions: Kotlin 2.4.10, Compose BOM 2026.09.00 (Compose 1.12), AGP 9.2.1, Gradle 9.5.0, `compileSdk` 37, `minSdk` 24. It was run on phones with Android 16 (API 36) and Android 17 (API 37) and on emulators for API 32 to 35. The lens shader needs API 33; on API 32 the code skips it and draws a plain translucent pill (run on an emulator, light and dark theme), and nothing older has been run. Performance on low-end devices has not been measured and no measurement is planned; if the user targets such devices, tell them to test there. Its dependency, Kyant0's backdrop 2.0.1, is built against Compose 1.12 and Kotlin 2.4.10, so an older Compose or Kotlin may not resolve. Tell the user if the project is older instead of working around it silently.
+Check the project, because the library was built and run only with these versions: Kotlin 2.4.10, Compose BOM 2026.09.00 (Compose 1.12), AGP 9.2.1, Gradle 9.5.0, `compileSdk` 37, `minSdk` 24. v0.4.0 was run on a phone with Android 16 (API 36) and on an API 33 emulator; earlier versions of the bar also on a phone with Android 17 (API 37) and on emulators for API 32, 34 and 35. The lens shader needs API 33; on API 32 the code skips it and draws a plain translucent pill, below API 31 there is no blur either and the default glass is 95% opaque. Nothing below API 32 has been run. Performance on low-end devices has not been measured and no measurement is planned; if the user targets such devices, tell them to test there. Its dependency, Kyant0's backdrop 2.0.1, is built against Compose 1.12 and Kotlin 2.4.10, so an older Compose or Kotlin may not resolve. Tell the user if the project is older instead of working around it silently.
 
 Ask where the library should come from if the user has not said: JitPack (`com.github.kizaki-R:LiquidGlassTabBar-Android:<version>`, repository `https://jitpack.io`), or the `liquidglass` module copied into the project and included with `include(":liquidglass")`.
 
@@ -59,15 +59,17 @@ LiquidGlassScaffold(
 - They show the app's state. If the callback does not change it, the slider's thumb stays and the others go back after about half a second.
 - No glass on glass: a button on a `LiquidGlassSurface` turns flat by itself. Do not put buttons on the tab bar.
 - Each has its own style function in `LiquidGlassDefaults`: `sliderStyle`, `switchStyle`, `segmentedControlStyle`, `buttonStyle`, `surfaceStyle`. Change them with `copy`, like the bar's. `sliderStyle` and `switchStyle` take the `accentColor`; the segmented control has it as a parameter of the call.
-- The segmented control cannot be operated with a keyboard yet, and `adaptedTo` exists only for the bar's style.
+- The tab bar and the segmented control cannot be operated with a keyboard yet, and `adaptedTo` exists only for the bar's style.
 
 ## Mistakes that cost time
 
 - **The screen must run under the bar.** If content stops above the bar, or a `Scaffold` adds bottom padding to it, the glass has nothing to refract and looks like a flat gray pill. Draw edge to edge.
-- **The bar is never inside the scaffold's content.** It would refract itself.
+- **The bar is never inside the scaffold's content.** There it finds no backdrop and throws an `IllegalStateException`. Do not get around that by passing the backdrop in: glass inside the content it records crashes in native code.
+- **A dialog, popup or bottom sheet needs its own `LiquidGlassScaffold`.** It is a separate window, where the recording of the screen does not line up.
+- **Do not scale the bar alone**, for example with `Modifier.scale`. The content seen in the glass shifts. Animate the whole scaffold, or move the bar with an offset.
 - **Every slot needs `Modifier.weight(1f)`.** `LiquidGlassTab` has it; a custom slot has to add it, or the pill lands in the wrong place.
 - **`lens.rimRefraction` must stay well under about 8 dp.** Deeper than that the rim samples the bar's own panel instead of the content behind, and the light along the rim stops reacting to scrolling. It is the usual cause of "the glass looks fixed".
-- **`colors` has no defaults.** Build it with `LiquidGlassDefaults.colors(darkTheme).copy(...)`, not `LiquidGlassColors(...)`.
+- **`colors` has no defaults.** Build it with `LiquidGlassDefaults.colors(darkTheme).copy(...)`, not `LiquidGlassColors(...)`. For the slider it is `LiquidGlassDefaults.sliderColors(darkTheme)`.
 - **Building a group such as `LiquidGlassLens(...)` resets its other fields to the library defaults**, not to whatever the base style had. Use `base.copy(lens = base.lens.copy(...))`; with `clearStyle` this matters for `panel` and `edge` too.
 - **`selectedIndex` must be updated in `onTabSelected`.** If it stays the same, the bar takes that as a refusal and the pill goes back after about half a second. That is also the way to block a tab on purpose, such as one that needs a sign-in.
 - **Icon-only tabs need a `contentDescription`.** The tab reports whether it is selected, but its name comes from its content.
