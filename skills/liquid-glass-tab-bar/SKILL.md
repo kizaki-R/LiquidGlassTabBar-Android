@@ -15,7 +15,7 @@ Check the project, because the library was built and run only with these version
 
 Ask where the library should come from if the user has not said: JitPack (`com.github.kizaki-R:LiquidGlassTabBar-Android:<version>`, repository `https://jitpack.io`), or the `liquidglass` module copied into the project and included with `include(":liquidglass")`.
 
-This file describes v0.4.0 and later. Look at the [tags](https://github.com/kizaki-R/LiquidGlassTabBar-Android/tags) for the version. If v0.4.0 is not among them yet, use `main-SNAPSHOT` or a commit hash: v0.3.0 has the bar only, and its `LiquidGlassTab` still requires `onClick`.
+This file describes v0.4.0 and later. Look at the [tags](https://github.com/kizaki-R/LiquidGlassTabBar-Android/tags) for the newest version and write the tag as it is, with the `v`. v0.3.0 and earlier have the bar only, and their `LiquidGlassTab` requires `onClick`.
 
 ## Adding it
 

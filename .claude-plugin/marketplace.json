@@ -3,7 +3,7 @@
   "owner": {
     "name": "kizaki-R"
   },
-  "description": "A skill for adding and tuning the LiquidGlassTabBar-Android bottom tab bar in a Jetpack Compose app.",
+  "description": "A skill for adding and tuning the LiquidGlassTabBar-Android tab bar, and its glass slider, switch, segmented control, buttons and panel, in a Jetpack Compose app.",
   "plugins": [
     {
       "name": "liquid-glass-tab-bar",

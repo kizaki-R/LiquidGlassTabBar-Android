@@ -62,11 +62,11 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:main-SNAPSHOT")
+    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.4.0")
 }
 ```
 
-This page describes the `main` branch, which has no release yet. `main-SNAPSHOT` is JitPack's name for its latest state; for a version that does not move, put a commit hash there. The latest release is `v0.3.0`: the tab bar only, with [a README of its own](https://github.com/kizaki-R/LiquidGlassTabBar-Android/tree/v0.3.0). JitPack shows the exact line for any tag or commit at <https://jitpack.io/#kizaki-R/LiquidGlassTabBar-Android>.
+Use the tag exactly as it is written, with the `v`. This page describes `v0.4.0`; `v0.3.0` and earlier have the tab bar only. JitPack shows the exact line for any tag or commit at <https://jitpack.io/#kizaki-R/LiquidGlassTabBar-Android>.
 
 Or from source: copy the `liquidglass` folder into your project (a git submodule works too) and include it. If Gradle cannot find the `com.android.library` plugin, declare it in the root build file next to your application plugin, with your own AGP version and `apply false`.
 

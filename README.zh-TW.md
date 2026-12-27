@@ -62,11 +62,11 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:main-SNAPSHOT")
+    implementation("com.github.kizaki-R:LiquidGlassTabBar-Android:v0.4.0")
 }
 ```
 
-這一頁寫的是 `main` 分支，還沒有正式發佈。`main-SNAPSHOT` 是 JitPack 給它最新狀態的名稱；想固定在某個版本，就換成那次提交的 hash。最新的正式版是 `v0.3.0`，只有底欄，請看[它自己的 README](https://github.com/kizaki-R/LiquidGlassTabBar-Android/tree/v0.3.0)。任何標籤或提交的正確寫法，都能在 <https://jitpack.io/#kizaki-R/LiquidGlassTabBar-Android> 查到。
+標籤要照原樣寫，包含前面的 `v`。這一頁寫的是 `v0.4.0`；`v0.3.0` 和更早的版本只有底欄。任何標籤或提交的正確寫法，都能在 <https://jitpack.io/#kizaki-R/LiquidGlassTabBar-Android> 查到。
 
 也可以從原始碼引入：把 `liquidglass` 資料夾複製進專案（用 git submodule 也行），再 include 進來。如果 Gradle 找不到 `com.android.library` 外掛，就在根目錄的建置檔裡、緊接著 application 外掛宣告它，版本用你自己的 AGP 版本，並加上 `apply false`。
 

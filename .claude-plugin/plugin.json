@@ -1,7 +1,7 @@
 {
   "name": "liquid-glass-tab-bar",
   "version": "0.4.0",
-  "description": "A skill for adding and tuning the LiquidGlassTabBar-Android bottom tab bar in a Jetpack Compose app.",
+  "description": "A skill for adding and tuning the LiquidGlassTabBar-Android tab bar, and its glass slider, switch, segmented control, buttons and panel, in a Jetpack Compose app.",
   "author": {
     "name": "kizaki-R"
   },
