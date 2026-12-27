@@ -1,19 +1,21 @@
 ---
 name: liquid-glass-tab-bar
-description: Add the LiquidGlassTabBar-Android bottom tab bar (a draggable glass lens that refracts the content behind it, with a thin color fringe and jelly motion) to a Jetpack Compose app, and tune its size, refraction, color fringe, speed and colors. Use when the user asks for a liquid glass, glassmorphism or frosted bottom navigation bar, a draggable selection pill, or wants to change how an existing one looks or moves.
+description: Add the LiquidGlassTabBar-Android bottom tab bar (a draggable glass lens that refracts the content behind it, with a thin color fringe and jelly motion) to a Jetpack Compose app, and tune its size, refraction, color fringe, speed and colors. Use when the user asks for a liquid glass, glassmorphism or frosted bottom navigation bar, a draggable selection pill, or wants to change how an existing one looks or moves; also for the library's glass slider, switch, segmented control, buttons and panel.
 ---
 
 # LiquidGlassTabBar-Android
 
-A Compose bottom bar. The selected pill becomes a glass lens while pressed: it lifts, blurs and bends what is behind the bar, shows a thin color fringe on its rim and changes shape with finger speed. A tap glides the pill to the new tab. Android only.
+A Compose bottom bar. The selected pill becomes a glass lens while pressed: it lifts, blurs and bends what is behind the bar, shows a thin color fringe on its rim and changes shape with finger speed. A tap glides the pill to the new tab. The library also has a slider, a switch, a segmented control, buttons and a panel with the same glass; see [The other components](#the-other-components). Android only.
 
-Read `README.md` for the full picture and `docs/PARAMETERS.md` for every parameter, how the size of the lens is worked out, and what cannot be changed. This file is the short version for adding it and the mistakes that cost time.
+Read `README.md` for the full picture, `docs/PARAMETERS.md` for every parameter of the bar, how the size of the lens is worked out and what cannot be changed, and `docs/CONTROLS.md` for every parameter of the other components. This file is the short version for adding it and the mistakes that cost time.
 
 ## Before you start
 
 Check the project, because the library was built and run only with these versions: Kotlin 2.4.10, Compose BOM 2026.09.00 (Compose 1.12), AGP 9.2.1, Gradle 9.5.0, `compileSdk` 37, `minSdk` 24. It was run on phones with Android 16 (API 36) and Android 17 (API 37) and on emulators for API 32 to 35. The lens shader needs API 33; on API 32 the code skips it and draws a plain translucent pill (run on an emulator, light and dark theme), and nothing older has been run. Performance on low-end devices has not been measured and no measurement is planned; if the user targets such devices, tell them to test there. Its dependency, Kyant0's backdrop 2.0.1, is built against Compose 1.12 and Kotlin 2.4.10, so an older Compose or Kotlin may not resolve. Tell the user if the project is older instead of working around it silently.
 
-Ask where the library should come from if the user has not said: JitPack (`com.github.kizaki-R:LiquidGlassTabBar-Android:<tag>`, repository `https://jitpack.io`), or the `liquidglass` module copied into the project and included with `include(":liquidglass")`.
+Ask where the library should come from if the user has not said: JitPack (`com.github.kizaki-R:LiquidGlassTabBar-Android:<version>`, repository `https://jitpack.io`), or the `liquidglass` module copied into the project and included with `include(":liquidglass")`.
+
+This file describes v0.4.0 and later. Look at the [tags](https://github.com/kizaki-R/LiquidGlassTabBar-Android/tags) for the version. If v0.4.0 is not among them yet, use `main-SNAPSHOT` or a commit hash: v0.3.0 has the bar only, and its `LiquidGlassTab` still requires `onClick`.
 
 ## Adding it
 
@@ -42,6 +44,22 @@ LiquidGlassScaffold(
     },
 ) { MyScreen() }
 ```
+
+## The other components
+
+| Component | Where it goes | State |
+|---|---|---|
+| `LiquidGlassSlider` | in a page | `value`, `onValueChange`, optional `valueRange`, `steps`, `neutralValue` |
+| `LiquidGlassSwitch` | in a page | `checked`, `onCheckedChange` |
+| `LiquidGlassSegmentedControl` | in a page, or floating in the `bar` slot | `selectedIndex`, `onSelectedIndexChange`, `labels` (or `count` and your own content) |
+| `LiquidGlassButton`, `LiquidGlassIconButton` | `bar` slot; flat in a page | `onClick`, optional `tint` for the one prominent action |
+| `LiquidGlassSurface` | `bar` slot | none; a still panel |
+
+- The ones in a page are solid at rest and lift into glass while touched. They need no scaffold. A flat thumb at rest is correct, not a bug.
+- They show the app's state. If the callback does not change it, the slider's thumb stays and the others go back after about half a second.
+- No glass on glass: a button on a `LiquidGlassSurface` turns flat by itself. Do not put buttons on the tab bar.
+- Each has its own style function in `LiquidGlassDefaults`: `sliderStyle`, `switchStyle`, `segmentedControlStyle`, `buttonStyle`, `surfaceStyle`. Change them with `copy`, like the bar's. `sliderStyle` and `switchStyle` take the `accentColor`; the segmented control has it as a parameter of the call.
+- The segmented control cannot be operated with a keyboard yet, and `adaptedTo` exists only for the bar's style.
 
 ## Mistakes that cost time
 
@@ -74,10 +92,12 @@ Start from `LiquidGlassDefaults.style(darkTheme).copy(...)`. Map the user's wish
 | dark outline or light rim stronger or weaker | `edge.outlineAlpha`, `edge.lightAlpha` (0 = off) | 0, 0 |
 | content behind the bar more vivid | `panel.saturation` | 1 |
 | bar taller or shorter | `metrics.barHeight`, `metrics.pillHeight` | 54 dp, 48 dp |
+| labels hard to read over busy content | `legibility.minContrast` (4.5 = WCAG AA) | 1, off |
+| follow the system's contrast and "remove animations" settings | `style.adaptedTo(rememberLiquidGlassSystemSettings())` | off |
 | tabs inside the lens look too big or small | `lens.tabLiftScale`, `lens.contentScale` | 1.25, 0.92 |
 
 Change one field at a time and look at the result before changing the next. Springs are `SpringConfig(dampingRatio, stiffness)`; a damping ratio under 1 overshoots.
 
 ## Checking the result
 
-Build and run on a device or an API 33+ emulator. Put high-contrast content behind the bar (photos, a dark chart), press and hold the pill, drag it across the bar and take a screenshot while it is lifted. A correct result shows the content behind the bar bent at the lens rim and softened inside it, with the tab icons still crisp. A flat gray lens means the content is not running under the bar or the rim samples too deep. Check light and dark themes, and check that the resting bar looks the same as before the change.
+Build and run on a device or an API 33+ emulator. Judge smoothness in a release build only: debug builds of the sample skipped frames on nearly every tap. Put high-contrast content behind the bar (photos, a dark chart), press and hold the pill, drag it across the bar and take a screenshot while it is lifted. A correct result shows the content behind the bar bent at the lens rim and softened inside it, with the tab icons still crisp. A flat gray lens means the content is not running under the bar or the rim samples too deep. Check light and dark themes, and check that the resting bar looks the same as before the change.

@@ -15,7 +15,7 @@ New for the tab bar. The first two are off unless you turn them on.
 
 The library now brings a baseline profile, a list of the code to compile when an app is installed. The slider, the switch and the segmented control build their lens at the first touch, not when the page opens. Both make the frame that opens a new page shorter; the pill stands still for as long as that frame takes. Measured together in the release build of the sample, on one Android 16 phone at 120 Hz, 30 taps on tabs each: taps with skipped frames went from 12 to 7, and the longest gap between two frames from 50 to 25 ms. A page that is heavy by itself still holds the pill up, and a debug build is much worse than a release build.
 
-The sample app has a page with the new components, and is in English and in Traditional and Simplified Chinese.
+The sample app has a page with the new components, and is in English and in Traditional and Simplified Chinese. The README shows every component, with examples and the tables of everything that can be adjusted.
 
 Changed:
 
@@ -36,7 +36,7 @@ Fixed in the tab bar:
 
 Run on one phone, with Android 16, and on the Android 13 emulator. Not tested: TalkBack, other phones, and the look below Android 13. The segmented control does not support a keyboard yet.
 
-## 0.4.0
+## 0.4.0 (not released yet)
 
 - `LiquidGlassTab` no longer needs `onClick`. A click from an accessibility service now goes through the bar's `onTabSelected` and `onTabReselected`, like a tap. The old form still compiles, with a deprecation warning, and works as before; to move over, delete the `onClick` argument.
 - New `sample` app, and pictures in the README.

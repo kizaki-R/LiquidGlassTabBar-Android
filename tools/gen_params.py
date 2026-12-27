@@ -513,7 +513,24 @@ SYSTEM_ZH = {
     ),
 }
 
-# Page text of docs/CONTROLS*.md and of the system settings section: key -> (en, zh-TW, zh-CN).
+# Group of a style -> what it sets, for the overview in the READMEs. A style's own name stands for its plain fields.
+GROUP_SHORT = {
+    "metrics": ("sizes and spacing", "尺寸和間距", "尺寸和间距"),
+    "panel": ("blur, rim refraction and saturation of the frosted glass", "磨砂玻璃的模糊、邊緣折射、飽和度", "磨砂玻璃的模糊、边缘折射、饱和度"),
+    "lens": ("size of the lens, refraction, color fringe, inner shadow", "透鏡大小、折射、彩色邊、內陰影", "透镜大小、折射、彩色边、内阴影"),
+    "colors": ("colors and opacity", "顏色和不透明度", "颜色和不透明度"),
+    "glassColors": ("colors and opacity while floating", "浮起時的顏色和不透明度", "浮起时的颜色和不透明度"),
+    "motion": ("speed and bounce, jelly stretch", "速度和回彈、果凍變形", "速度和回弹、果冻变形"),
+    "motion without jelly": ("speed and bounce", "速度和回彈", "速度和回弹"),
+    "edge": ("dark outline, light band", "深色外線、亮邊", "深色外线、亮边"),
+    "legibility": ("contrast between the labels and the glass", "標籤和玻璃之間的對比", "标签和玻璃之间的对比"),
+    "LiquidGlassSwitchStyle": ("size and color of the track and thumb, shadows, disabled look", "軌道和滑塊的大小與顏色、陰影、停用時的樣子", "轨道和滑块的大小与颜色、阴影、禁用时的样子"),
+    "LiquidGlassSegmentedControlStyle": ("track, capsule and labels: size, color, shadow", "軌道、膠囊和標籤的大小、顏色、陰影", "轨道、胶囊和标签的大小、颜色、阴影"),
+    "LiquidGlassButtonStyle": ("size, glass and tint, glow under the finger, disabled look", "大小、玻璃和著色、手指下的光、停用時的樣子", "大小、玻璃和着色、手指下的光、禁用时的样子"),
+    "LiquidGlassSurfaceStyle": ("corner radius, color of the glass", "圓角、玻璃的顏色", "圆角、玻璃的颜色"),
+}
+
+# Page text of docs/CONTROLS*.md, of the system settings section and of the READMEs: key -> (en, zh-TW, zh-CN).
 PAGE = {
     "title": ("# Parameter reference: other components", "# 參數總表：其他元件", "# 参数总表：其他组件"),
     "intro": (
@@ -558,11 +575,28 @@ PAGE = {
         "其他元件在 [CONTROLS.zh-TW.md](CONTROLS.zh-TW.md)。[系統設定](#系統設定)在本頁最後。",
         "其他组件在 [CONTROLS.zh-CN.md](CONTROLS.zh-CN.md)。[系统设置](#系统设置)在本页最后。",
     ),
-    "readme_link": (
-        "Slider, switch, segmented control, buttons and glass surface: [docs/CONTROLS.md](docs/CONTROLS.md). Following the system's accessibility settings: [docs/PARAMETERS.md](docs/PARAMETERS.md#system-settings).",
-        "滑桿、開關、分段控制項、按鈕和玻璃面板：[docs/CONTROLS.zh-TW.md](docs/CONTROLS.zh-TW.md)。跟隨系統無障礙設定：[docs/PARAMETERS.zh-TW.md](docs/PARAMETERS.zh-TW.md#系統設定)。",
-        "滑动条、开关、分段控件、按钮和玻璃面板：[docs/CONTROLS.zh-CN.md](docs/CONTROLS.zh-CN.md)。跟随系统无障碍设置：[docs/PARAMETERS.zh-CN.md](docs/PARAMETERS.zh-CN.md#系统设置)。",
+    "overview": ("What you can adjust", "可以調整哪些", "可以调整哪些"),
+    "overview_intro": (
+        "Call parameters are what you pass to the composable. Style fields are the look and the motion: take the default style and change it with `copy`. Fields that have no effect on a component are not counted. The tables for the tab bar come first, then the other components, then the system settings.",
+        "呼叫參數是寫在 composable 上的；樣式欄位管外觀和動畫，從預設樣式用 `copy` 改。對該元件沒有作用的欄位不計入。下面先是底欄的表格，接著是其他元件，最後是系統設定。",
+        "调用参数是写在 composable 上的；样式字段管外观和动画，从默认样式用 `copy` 改。对该组件没有作用的字段不计入。下面先是底栏的表格，接着是其他组件，最后是系统设置。",
     ),
+    "overview_head": (
+        ("Component", "Call parameters", "Style fields", "What the style sets"),
+        ("元件", "呼叫參數", "樣式欄位", "樣式管哪些"),
+        ("组件", "调用参数", "样式字段", "样式管哪些"),
+    ),
+    "or": ("%d, or %d with `labels`", "%d 個；用 `labels` 時 %d 個", "%d 个；用 `labels` 时 %d 个"),
+    "in_style": ("%d in `%s`", "%d 個，`%s`", "%d 个，`%s`"),
+    "count": ("%d", "%d 個", "%d 个"),
+    "no_style": ("none", "無", "无"),
+    "others_title": ("Tables for the other components", "其他元件的參數表", "其他组件的参数表"),
+    "others_open": (
+        "Click a name to open its tables.",
+        "點元件名稱就會展開它的表格。",
+        "点组件名称就会展开它的表格。",
+    ),
+    "others_summary": ("%s: %s call parameters, %d style fields", "%s：呼叫參數 %s，樣式欄位 %d 個", "%s：调用参数 %s，样式字段 %d 个"),
     "system": ("System settings", "系統設定", "系统设置"),
     "system_scope": (
         "Nothing changes until you pass the settings to `adaptedTo`.",
@@ -1173,6 +1207,82 @@ def component_section(lang, texts, names, style, defaults, paragraphs):
     return out
 
 
+def style_groups(names, style):
+    """[(group or None for the style's own fields, the fields that have an effect)]"""
+    first = overloads(names[0])[0]
+    out = []
+    plain = [n for n, kind, _, _ in CLASSES[style] if kind not in CLASSES]
+    if plain:
+        out.append((None, plain))
+    for name, kind, _, _ in CLASSES[style]:
+        if kind in CLASSES:
+            shared = any(c == kind for c, _, _ in GROUPS)
+            used = used_fields(first.file, name, kind) if shared else [n for n, *_ in CLASSES[kind]]
+            out.append((name, used))
+    return out
+
+
+def call_counts(lang, names):
+    """How many parameters the composables take, e.g. "8", or "10, or 9 with `labels`"."""
+    i = LANGS.index(lang)
+    counts = sorted({(any(p[0] == "labels" for p in fn.params), len(fn.params)) for name in names for fn in overloads(name)})
+    if len(counts) == 1:
+        return PAGE["count"][i] % counts[0][1]
+    need([c[0] for c in counts] == [False, True], "%s: overloads the overview has no words for" % names[0])
+    return PAGE["or"][i] % (counts[0][1], counts[1][1])
+
+
+def overview(lang, parsed):
+    """The READMEs' summary: every component, how much there is to set and in which group."""
+    i = LANGS.index(lang)
+    page = lambda key: PAGE[key][i]
+
+    def groups(style, found):
+        lines = []
+        for name, fields in found:
+            key = name or style
+            if key == "motion" and "jellyStretchX" not in fields:
+                key = "motion without jelly"
+            text = GROUP_SHORT[key][i]
+            colon = ": " if lang == "en" else "："
+            lines.append(("`%s` (%d)%s%s" if lang == "en" else "`%s`（%d）%s%s") % (name, len(fields), colon, text) if name
+                         else "%s (%d)" % (text, len(fields)) if lang == "en" else "%s（%d）" % (text, len(fields)))
+        return "<br>".join(lines)
+
+    rows = []
+    for fn, _, params in COMPONENTS:
+        if fn == "LiquidGlassTabBar":
+            found = [(key, [f[0] for f in parsed[0][key]]) for _, key, _ in GROUPS]
+            style = page("in_style") % (sum(len(f) for _, f in found), "LiquidGlassStyle")
+            sets = groups("LiquidGlassStyle", found)
+        else:
+            style, sets = page("no_style"), ""
+        rows.append(["`%s`" % fn, page("count") % len(params), style, sets])
+    for names, style, _, _ in CONTROLS:
+        found = style_groups(names, style)
+        rows.append([", ".join("`%s`" % n for n in names), call_counts(lang, names),
+                     page("in_style") % (sum(len(f) for _, f in found), style), groups(style, found)])
+    return ["### " + page("overview"), "", page("overview_intro"), ""] + table(page("overview_head"), rows)
+
+
+def readme_controls(lang, texts):
+    """The tables of docs/CONTROLS*.md for the READMEs, folded up, one block for each component."""
+    i = LANGS.index(lang)
+    page = lambda key: PAGE[key][i]
+    out = ["### " + page("others_title"), "", page("others_open"), "", page("reading"), ""]
+    for component in CONTROLS:
+        names, style = component[:2]
+        fields = sum(len(f) for _, f in style_groups(names, style))
+        title = ", ".join("<code>%s</code>" % n for n in names)
+        counts = re.sub(r"`(\w+)`", r"<code>\1</code>", call_counts(lang, names))
+        out += ["<details>", "<summary>%s</summary>" % (page("others_summary") % (title, counts, fields)), ""]
+        lines = component_section(lang, texts, *component)
+        need(lines[0].startswith("## "), "component_section: no title")
+        out += ["#" + line if line.startswith("#") else line for line in lines[2:]]
+        out += ["</details>", ""]
+    return out
+
+
 def anchor(names):
     return "-".join(n.lower() for n in names)
 
@@ -1274,9 +1384,9 @@ def main():
         text = open(readme, encoding="utf-8").read()
         need(text.count(BEGIN) == 1 and text.count(END) == 1, "markers missing in " + readme)
         before, rest = text.split(BEGIN)
-        files[readme] = "".join(
-            [before, BEGIN, "\n\n", PAGE["readme_link"][i], "\n\n", body(lang, parsed, 3), "\n", END, rest.split(END)[1]]
-        )
+        system = re.sub(r"^#", "##", system_section(lang, texts), flags=re.M)
+        section = "\n".join(overview(lang, parsed) + [body(lang, parsed, 3)] + readme_controls(lang, texts) + [system])
+        files[readme] = "".join([before, BEGIN, "\n\n", section, "\n", END, rest.split(END)[1]])
     texts.check_all_used()
 
     os.makedirs(OUT, exist_ok=True)
