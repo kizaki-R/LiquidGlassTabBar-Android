@@ -331,8 +331,8 @@ API 31 以下無法模糊，所以預設配色（這裡和 `clearStyle` 都一�
 
 | 參數 | 預設值 | 作用 |
 |---|---|---|
-| `minContrast` | `1f` | `labelColor` 和後方玻璃之間的最低對比度（WCAG 比值，1 到 21）。1 = 關閉；4.5 是 AA 等級。 |
-| `labelColor` | `Color.Unspecified` | 分頁文字的顏色。Unspecified = 淺色主題為黑，深色主題為白。選取中的分頁用底欄的 `accentColor` 畫，這裡不會讀它：如果它的對比比較弱，就在這裡填它。任何玻璃都達不到 `minContrast` 的顏色，後面會墊純白或純黑。 |
+| `minContrast` | `1f` | 分頁文字和後方玻璃之間的最低對比度（WCAG 比值，1 到 21）。1 = 關閉；4.5 是 AA 等級。選取中的分頁也算在內：藥丸底下的玻璃會依底欄 `accentColor` 的需要調整，所以藥丸可能比底欄其他部分亮或暗。 |
+| `labelColor` | `Color.Unspecified` | 未選取的分頁文字的顏色。Unspecified = 淺色主題為黑，深色主題為白。任何玻璃都達不到 `minContrast` 的顏色，後面會墊純白或純黑。 |
 
 ### `clearStyle` 改了哪些值
 

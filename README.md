@@ -331,8 +331,8 @@ A minimum contrast between the tab labels and the glass behind them. Off by defa
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `minContrast` | `1f` | Lowest contrast (WCAG ratio, 1 to 21) between `labelColor` and the glass behind it. 1 = off; 4.5 is level AA. |
-| `labelColor` | `Color.Unspecified` | The color your tab labels are drawn in. Unspecified = black in a light theme, white in a dark one. The selected tab is drawn in the bar's `accentColor`, which is not looked at: if that is the weaker of the two, give it here. A color that cannot reach `minContrast` on any glass gets plain white or black behind it. |
+| `minContrast` | `1f` | Lowest contrast (WCAG ratio, 1 to 21) between the labels and the glass behind them. 1 = off; 4.5 is level AA. The selected tab gets it as well: the glass under its pill is held to what the bar's `accentColor` needs, so the pill can be lighter or darker than the rest of the bar. |
+| `labelColor` | `Color.Unspecified` | The color your unselected tab labels are drawn in. Unspecified = black in a light theme, white in a dark one. A color that cannot reach `minContrast` on any glass gets plain white or black behind it. |
 
 ### What `clearStyle` changes
 

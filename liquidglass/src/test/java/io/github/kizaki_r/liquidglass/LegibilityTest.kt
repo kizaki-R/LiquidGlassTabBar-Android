@@ -40,7 +40,6 @@ class LegibilityTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val noPill = Color.Transparent
     private val lightPanel = Color(0xFFFAFAFA)
     private val darkPanel = Color(0xFF121214)
     private val labels = listOf(
@@ -49,20 +48,17 @@ class LegibilityTest {
 
     private fun contrast(a: Float, b: Float) = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
 
-    private fun legibility(ratio: Float, label: Color = Color.Unspecified) =
-        LiquidGlassLegibility(minContrast = ratio, labelColor = label)
-
     @Test
     fun offByDefault() {
-        assertNull(glassTone(LiquidGlassDefaults.style(false).legibility, false, lightPanel, noPill))
-        assertNull(glassTone(LiquidGlassDefaults.clearStyle(true).legibility, true, darkPanel, noPill))
+        assertNull(glassTone(LiquidGlassDefaults.style(false).legibility.minContrast, Color.Black, lightPanel))
+        assertNull(glassTone(LiquidGlassDefaults.clearStyle(true).legibility.minContrast, Color.White, darkPanel))
     }
 
     @Test
     fun limitsReachTheAskedContrast() {
         for (label in labels) for (ratio in listOf(3f, 4.5f)) {
             val panel = if (label.luminance() < 0.2f) lightPanel else darkPanel
-            val tone = glassTone(legibility(ratio, label), false, panel, noPill)!!
+            val tone = glassTone(ratio, label, panel)!!
             val limit = if (tone.floor > 0f) tone.floor else tone.ceiling
             assertTrue("$label $ratio -> $limit", contrast(label.luminance(), limit) >= ratio - 0.01f)
         }
@@ -70,32 +66,27 @@ class LegibilityTest {
 
     @Test
     fun thePanelDecidesTheSide() {
-        val dark = glassTone(legibility(4.5f, Color.Black), false, lightPanel, noPill)!!
+        val dark = glassTone(4.5f, Color.Black, lightPanel)!!
         assertTrue(dark.floor > 0f && dark.ceiling == 1f)
-        val light = glassTone(legibility(4.5f, Color.White), false, darkPanel, noPill)!!
+        val light = glassTone(4.5f, Color.White, darkPanel)!!
         assertTrue(light.floor == 0f && light.ceiling < 1f)
     }
 
     @Test
     fun aMidToneLabelKeepsALightBarLight() {
         // This blue stands out more against black than against white, which must not turn a light bar dark.
-        val blue = legibility(4.5f, Color(0xFF007AFF))
-        val onLight = glassTone(blue, false, lightPanel, noPill)!!
+        val blue = Color(0xFF007AFF)
+        val onLight = glassTone(4.5f, blue, lightPanel)!!
         assertEquals(GlassTone(floor = 1f), onLight)
-        val onDark = glassTone(blue, true, darkPanel, noPill)!!
+        val onDark = glassTone(4.5f, blue, darkPanel)!!
         assertTrue(onDark.floor == 0f && onDark.ceiling < 0.05f)
     }
 
     @Test
     fun unspecifiedLabelFollowsTheTheme() {
-        assertEquals(
-            glassTone(legibility(4.5f, Color.Black), false, lightPanel, noPill),
-            glassTone(legibility(4.5f), false, lightPanel, noPill)
-        )
-        assertEquals(
-            glassTone(legibility(4.5f, Color.White), true, darkPanel, noPill),
-            glassTone(legibility(4.5f), true, darkPanel, noPill)
-        )
+        assertEquals(Color.Black, LiquidGlassLegibility(minContrast = 4.5f).labels(darkTheme = false))
+        assertEquals(Color.White, LiquidGlassLegibility(minContrast = 4.5f).labels(darkTheme = true))
+        assertEquals(Color.Red, LiquidGlassLegibility(minContrast = 4.5f, labelColor = Color.Red).labels(darkTheme = true))
     }
 
     @Test
@@ -103,7 +94,7 @@ class LegibilityTest {
         for (dark in listOf(false, true)) {
             val pill = LiquidGlassDefaults.colors(dark).restingPillColor
             val label = if (dark) Color.White else Color.Black
-            val tone = glassTone(legibility(4.5f), dark, if (dark) darkPanel else lightPanel, pill)!!
+            val tone = glassTone(4.5f, label, if (dark) darkPanel else lightPanel, pill)!!
             val limit = if (dark) tone.ceiling else tone.floor
             // The pill over gray glass at the limit, blended the way the screen does it.
             val encoded = pill.red * pill.alpha + limit.pow(1f / 2.2f) * (1f - pill.alpha)
@@ -115,7 +106,7 @@ class LegibilityTest {
     @Test
     fun aContrastNobodyCanReachStaysInRange() {
         val pill = Color.Black.copy(alpha = 0.5f)
-        val tone = glassTone(legibility(21f, Color(0xFF777777)), false, lightPanel, pill)!!
+        val tone = glassTone(21f, Color(0xFF777777), lightPanel, pill)!!
         assertTrue(tone.floor in 0f..1f && tone.ceiling in 0f..1f)
     }
 
@@ -124,7 +115,7 @@ class LegibilityTest {
         for (dark in listOf(false, true)) {
             val colors = LiquidGlassDefaults.clearStyle(dark).colors
             val label = if (dark) Color.White else Color.Black
-            val tone = glassTone(legibility(7f), dark, colors.panelColor, noPill)!!
+            val tone = glassTone(7f, label, colors.panelColor)!!
             val alpha = tone.surfaceAlpha(colors.panelColor)
             assertTrue(alpha >= colors.panelColor.alpha)
             val worst = if (dark) 1f else 0f
@@ -136,7 +127,7 @@ class LegibilityTest {
     @Test
     fun aPanelThatIsOpaqueEnoughIsLeftAlone() {
         val colors = LiquidGlassDefaults.colors(false)
-        val tone = glassTone(legibility(4.5f), false, colors.panelColor, colors.restingPillColor)!!
+        val tone = glassTone(4.5f, Color.Black, colors.panelColor, colors.restingPillColor)!!
         assertEquals(colors.panelColor.alpha, tone.surfaceAlpha(colors.panelColor), 0.0001f)
     }
 

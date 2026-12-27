@@ -26,11 +26,14 @@ import kotlin.math.pow
  */
 @Immutable
 data class LiquidGlassLegibility(
-    /** Lowest contrast (WCAG ratio, 1 to 21) between [labelColor] and the glass behind it. 1 = off; 4.5 is level AA. */
+    /**
+     * Lowest contrast (WCAG ratio, 1 to 21) between the labels and the glass behind them. 1 = off; 4.5 is level AA. The
+     * selected tab gets it as well: the glass under its pill is held to what the bar's `accentColor` needs, so the pill
+     * can be lighter or darker than the rest of the bar.
+     */
     val minContrast: Float = 1f,
     /**
-     * The color your tab labels are drawn in. Unspecified = black in a light theme, white in a dark one. The selected
-     * tab is drawn in the bar's `accentColor`, which is not looked at: if that is the weaker of the two, give it here.
+     * The color your unselected tab labels are drawn in. Unspecified = black in a light theme, white in a dark one.
      * A color that cannot reach [minContrast] on any glass gets plain white or black behind it.
      */
     val labelColor: Color = Color.Unspecified,
@@ -40,14 +43,18 @@ data class LiquidGlassLegibility(
 @Immutable
 internal data class GlassTone(val floor: Float = 0f, val ceiling: Float = 1f)
 
+/** The color of the unselected labels. */
+internal fun LiquidGlassLegibility.labels(darkTheme: Boolean): Color =
+    labelColor.takeOrElse { if (darkTheme) Color.White else Color.Black }
+
 /**
- * The limits that [legibility] asks of the glass, or null when it is off. [panel] is the surface color of the glass,
- * [pill] the resting pill, which lies between the glass and the selected label.
+ * The limits that [minContrast] asks of the glass behind [labels], or null when it is off. [panel] is the surface color
+ * of the glass, [pill] what lies between the glass and the labels, if anything does.
  */
-internal fun glassTone(legibility: LiquidGlassLegibility, darkTheme: Boolean, panel: Color, pill: Color): GlassTone? {
-    if (legibility.minContrast <= 1f) return null
-    val label = legibility.labelColor.takeOrElse { if (darkTheme) Color.White else Color.Black }.luminance()
-    val ratio = legibility.minContrast
+internal fun glassTone(minContrast: Float, labels: Color, panel: Color, pill: Color = Color.Transparent): GlassTone? {
+    if (minContrast <= 1f) return null
+    val label = labels.luminance()
+    val ratio = minContrast
     // The glass stays on the side of the labels that the panel is on. The label alone does not say: a mid-tone one
     // (a blue, say) stands out more against black, yet on a light bar it needs the glass kept light.
     return if (panel.luminance() > label) {

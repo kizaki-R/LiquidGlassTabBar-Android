@@ -153,8 +153,8 @@ API 31 以下无法模糊，所以默认配色（这里和 `clearStyle` 都一�
 
 | 参数 | 默认值 | 作用 |
 |---|---|---|
-| `minContrast` | `1f` | `labelColor` 和后方玻璃之间的最低对比度（WCAG 比值，1 到 21）。1 = 关闭；4.5 是 AA 级。 |
-| `labelColor` | `Color.Unspecified` | 标签文字的颜色。Unspecified = 浅色主题为黑，深色主题为白。选中的标签用底栏的 `accentColor` 绘制，这里不会读它：如果它的对比更弱，就在这里填它。任何玻璃都达不到 `minContrast` 的颜色，后面会垫纯白或纯黑。 |
+| `minContrast` | `1f` | 标签文字和后方玻璃之间的最低对比度（WCAG 比值，1 到 21）。1 = 关闭；4.5 是 AA 级。选中的标签也算在内：胶囊底下的玻璃会按底栏 `accentColor` 的需要调整，所以胶囊可能比底栏其他部分亮或暗。 |
+| `labelColor` | `Color.Unspecified` | 未选中的标签文字的颜色。Unspecified = 浅色主题为黑，深色主题为白。任何玻璃都达不到 `minContrast` 的颜色，后面会垫纯白或纯黑。 |
 
 ## `clearStyle` 改了哪些值
 

@@ -85,6 +85,9 @@ private fun Page(page: String) {
     }
 }
 
+/** The accent colors of the Material 3 baseline schemes. The light one needs much lighter glass than a black label. */
+private fun accent(dark: Boolean) = if (dark) Color(0xFFD0BCFF) else Color(0xFF6750A4)
+
 /** A bar over [page], with labels drawn in [ink] (transparent for a picture of the bare glass). */
 @Composable
 private fun Scene(page: String, dark: Boolean, style: LiquidGlassStyle, ink: Color) {
@@ -97,7 +100,8 @@ private fun Scene(page: String, dark: Boolean, style: LiquidGlassStyle, ink: Col
                 tabsCount = Tabs,
                 darkTheme = dark,
                 style = style,
-                accentColor = if (ink == Color.Transparent) ink else if (dark) Color.White else Color.Black,
+                // The glass depends on the accent color, so the picture of the bare glass needs it too, only unseen.
+                accentColor = accent(dark).copy(alpha = if (ink == Color.Transparent) 0f else 1f),
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp).testTag("bar"),
             ) {
                 listOf("Home", "Search", "Library").forEach { label ->
@@ -156,11 +160,12 @@ private fun contrast(drawn: Bitmap, bare: Bitmap, ink: Color, columns: IntRange)
     return Contrast(values.first(), values[values.size / 20], values[values.size / 2])
 }
 
-private fun largestDifference(a: Bitmap, b: Bitmap): Int {
+private fun largestDifference(a: Bitmap, b: Bitmap, columns: IntRange): Int {
     val x = a.pixels()
     val y = b.pixels()
     var largest = 0
     for (i in x.indices) {
+        if (i % a.width !in columns) continue
         for (shift in intArrayOf(0, 8, 16)) {
             largest = max(largest, abs((x[i] shr shift and 255) - (y[i] shr shift and 255)))
         }
@@ -225,13 +230,14 @@ class LegibilityPictureTest(
         val firstSlotEnd = (barStart + padding + slot).toInt()
         val selected = 0 until firstSlotEnd
         val others = firstSlotEnd until off.width
-        val accent = if (dark) Color.White else Color.Black
+        val accent = accent(dark)
 
         val lines = listOf(
             "off" to (contrast(off, offBare, ink, others) to contrast(off, offBare, accent, selected)),
             "on" to (contrast(adapted, adaptedBare, ink, others) to contrast(adapted, adaptedBare, accent, selected)),
         )
-        val changed = largestDifference(off, adapted)
+        // Without the pill, which reaches over its slot: the accent color can need more than the default glass gives.
+        val changed = largestDifference(off, adapted, (firstSlotEnd + slot / 4).toInt() until off.width)
         File(results, "legibility-$name.txt").writeText(
             lines.joinToString("") { (state, c) -> "$name $state others ${c.first} selected ${c.second} changed $changed\n" }
         )

@@ -169,12 +169,19 @@ fun LiquidGlassTabBar(
     val motion = style.motion
     val edge = style.edge
     val containerColor = colors.panelColor
-    val tone = remember(style.legibility, darkTheme, containerColor, colors.restingPillColor) {
-        glassTone(style.legibility, darkTheme, containerColor, colors.restingPillColor)
+    val legibility = style.legibility
+    val tone = remember(legibility, darkTheme, containerColor) {
+        glassTone(legibility.minContrast, legibility.labels(darkTheme), containerColor)
     }
-    val toneShaded = tone != null && isGlassToneSupported
+    // The accent color is only ever seen in the pill, over its own copy of the glass. Limits of its own there leave the
+    // rest of the bar see-through, even where the accent needs much lighter or darker glass than the other labels.
+    val pillTone = remember(legibility, accentColor, containerColor, colors.restingPillColor) {
+        glassTone(legibility.minContrast, accentColor, containerColor, colors.restingPillColor)
+    }
+    val toneShaded = pillTone != null && isGlassToneSupported
     // Without the shader the limits are kept by a more opaque surface.
-    val seenColor = if (tone != null && !toneShaded) containerColor.copy(alpha = tone.surfaceAlpha(containerColor)) else containerColor
+    val seenColor =
+        if (pillTone != null && !toneShaded) containerColor.copy(alpha = pillTone.surfaceAlpha(containerColor)) else containerColor
     val currentIsSelectable by rememberUpdatedState(isSelectable)
     val currentOnTabSelected by rememberUpdatedState(onTabSelected)
     val currentOnTabReselected by rememberUpdatedState(onTabReselected)
@@ -432,13 +439,13 @@ fun LiquidGlassTabBar(
                                     panel.rimWidth.toPx() * progress,
                                     panel.rimRefraction.toPx() * progress
                                 )
-                                // The copy shows under the resting pill, so it needs the limits of the panel. The
-                                // lifted lens is meant to be see-through, so they fade out with the press.
-                                if (tone != null && toneShaded) {
+                                // The copy shows under the resting pill, so it needs the limits for the accent color.
+                                // The lifted lens is meant to be see-through, so they fade out with the press.
+                                if (pillTone != null && toneShaded) {
                                     val alpha = lerp(1f, colors.lensSeenSurfaceAlpha, progress)
                                     glassToneEffect(
                                         containerColor.copy(alpha = containerColor.alpha * alpha),
-                                        tone,
+                                        pillTone,
                                         strength = 1f - progress
                                     )
                                 }
